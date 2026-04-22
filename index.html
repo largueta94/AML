@@ -1,0 +1,3727 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clínica AML — Sistema de Gestión</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+:root{
+  --p:#0891B2; --pd:#0E5E6F; --pl:#CFFAFE; --pxl:#ECFEFF;
+  --bg:#F8FAFC; --card:#FFFFFF; --text:#0F172A; --muted:#64748B; --hint:#94A3B8;
+  --border:#E2E8F0; --bordd:#CBD5E1;
+  --rd:#DC2626; --rl:#FEE2E2;
+  --gd:#16A34A; --gl:#DCFCE7;
+  --ad:#D97706; --al:#FEF3C7;
+  --bd:#2563EB; --bl:#DBEAFE;
+  --tld:#7C3AED; --tll:#EDE9FE;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+input,select,textarea{font-family:inherit;font-size:14px;color:var(--text)}
+a{color:var(--p);text-decoration:none}
+
+/* ── LOGIN ── */
+.login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--pl) 0%,#fff 100%);padding:20px}
+.login-card{background:#fff;border-radius:16px;box-shadow:0 20px 50px rgba(0,0,0,0.08);padding:40px;width:100%;max-width:420px}
+.login-logo{text-align:center;margin-bottom:30px}
+.login-logo .ico{font-size:48px;margin-bottom:8px}
+.login-logo h1{font-size:22px;color:var(--pd);font-weight:700}
+.login-logo p{font-size:12px;color:var(--muted);margin-top:4px}
+.login-card .field{margin-bottom:16px}
+.login-card label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px;font-weight:500}
+.login-card input{width:100%;padding:11px 14px;border:1.5px solid var(--border);border-radius:8px;outline:none;transition:border .15s}
+.login-card input:focus{border-color:var(--p)}
+.login-card button{width:100%;padding:12px;background:var(--p);color:#fff;border-radius:8px;font-weight:600;font-size:14px;margin-top:8px}
+.login-card button:hover{background:var(--pd)}
+.login-err{color:var(--rd);font-size:12px;margin-top:8px;text-align:center;min-height:18px}
+
+/* ── LAYOUT ── */
+.app{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
+.sidebar{background:#fff;border-right:1px solid var(--border);display:flex;flex-direction:column}
+.sb-header{padding:18px 16px;border-bottom:1px solid var(--border)}
+.sb-header h1{font-size:16px;color:var(--pd);font-weight:700}
+.sb-header p{font-size:11px;color:var(--muted)}
+.sb-nav{flex:1;padding:10px;overflow-y:auto}
+.nav-section{font-size:10px;color:var(--hint);text-transform:uppercase;letter-spacing:0.06em;padding:14px 10px 4px;font-weight:600}
+.nav-item{display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;border-radius:6px;font-size:13px;color:var(--text);text-align:left;transition:background .12s;margin-bottom:1px}
+.nav-item:hover{background:var(--pxl)}
+.nav-item.active{background:var(--pl);color:var(--pd);font-weight:600}
+.nav-icon{font-size:16px;width:20px;text-align:center}
+.sb-footer{padding:12px 16px;border-top:1px solid var(--border);font-size:11px;color:var(--muted)}
+.sb-user{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.sb-avatar{width:30px;height:30px;border-radius:50%;background:var(--pd);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600}
+.sb-logout{color:var(--rd);cursor:pointer;font-size:11px}
+
+/* ── MAIN ── */
+.main{display:flex;flex-direction:column;min-width:0}
+.topbar{background:#fff;border-bottom:1px solid var(--border);padding:12px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.topbar h2{font-size:18px;font-weight:600;color:var(--pd)}
+.topbar-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.content{padding:20px 24px;flex:1;overflow-y:auto}
+
+/* ── BUTTONS ── */
+.btn-primary{background:var(--p);color:#fff;padding:8px 14px;border-radius:6px;font-size:13px;font-weight:500;display:inline-flex;align-items:center;gap:6px;transition:background .12s}
+.btn-primary:hover{background:var(--pd)}
+.btn-ghost{background:transparent;color:var(--p);border:1px solid var(--p);padding:7px 13px;border-radius:6px;font-size:13px;font-weight:500;display:inline-flex;align-items:center;gap:6px;transition:all .12s}
+.btn-ghost:hover{background:var(--pxl)}
+.btn-danger{background:var(--rd);color:#fff;padding:8px 14px;border-radius:6px;font-size:13px;font-weight:500}
+.icon-btn{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:5px;background:transparent;color:var(--muted);font-size:14px;transition:all .12s}
+.icon-btn:hover{background:var(--pl);color:var(--pd)}
+.icon-btn.del:hover{background:var(--rl);color:var(--rd)}
+
+/* ── CARDS ── */
+.card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:18px;margin-bottom:16px}
+.card-title{font-size:13px;font-weight:600;color:var(--pd);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between}
+
+/* ── METRICS ── */
+.metric-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-bottom:16px}
+.metric-card{background:#fff;border:1px solid var(--border);border-radius:10px;padding:14px;transition:all .15s;cursor:pointer}
+.metric-card:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(0,0,0,0.05)}
+.metric-card .lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:6px}
+.metric-card .val{font-size:24px;font-weight:600;color:var(--text);line-height:1}
+.metric-card .sub{font-size:11px;color:var(--hint);margin-top:6px}
+
+/* ── TABLES ── */
+.table-wrap{background:#fff;border:1px solid var(--border);border-radius:8px;overflow:auto;margin-bottom:16px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead{background:var(--bg)}
+th{padding:10px 12px;text-align:left;font-weight:600;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:0.04em;border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:10px 12px;border-bottom:0.5px solid var(--border);vertical-align:middle}
+tbody tr:hover{background:var(--pxl)}
+tbody tr:last-child td{border-bottom:none}
+.action-row{white-space:nowrap;text-align:right}
+
+/* ── BADGES ── */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:11px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.03em}
+.badge.activo,.badge.agendada{background:var(--bl);color:var(--bd)}
+.badge.confirmada{background:var(--pl);color:var(--pd)}
+.badge.en_consulta,.badge.en_proceso{background:var(--al);color:var(--ad)}
+.badge.finalizada,.badge.completado,.badge.cicatrizada{background:var(--gl);color:var(--gd)}
+.badge.cancelada,.badge.no_asistio,.badge.empeorada{background:var(--rl);color:var(--rd)}
+.badge.reagendada,.badge.suspendido{background:var(--tll);color:var(--tld)}
+.badge.inactivo,.badge.archivado{background:#F1F5F9;color:var(--muted)}
+
+/* ── FORM ── */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.field{margin-bottom:0}
+.field.full{grid-column:1/-1}
+.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px;font-weight:500}
+.field input,.field select,.field textarea{width:100%;padding:8px 11px;border:1px solid var(--bordd);border-radius:6px;outline:none;transition:border .12s;background:#fff}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--p);box-shadow:0 0 0 2px var(--pl)}
+.field textarea{resize:vertical;min-height:60px}
+.field .hint{font-size:10px;color:var(--hint);margin-top:3px}
+.form-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px;padding-top:14px;border-top:1px solid var(--border)}
+
+/* ── MODALS ── */
+.modal-wrap{display:none;position:fixed;inset:0;background:rgba(15,23,42,0.5);z-index:1000;align-items:center;justify-content:center;padding:20px;overflow-y:auto}
+.modal-wrap.open{display:flex}
+.modal{background:#fff;border-radius:12px;padding:24px;width:100%;max-width:600px;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,0.2)}
+.modal-lg{max-width:880px}
+.modal-xl{max-width:1100px}
+.modal h2{font-size:18px;font-weight:600;color:var(--pd);margin-bottom:18px}
+.modal h3{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:0.04em;margin:18px 0 10px;font-weight:600;border-bottom:1px solid var(--border);padding-bottom:6px}
+
+/* ── TOAST ── */
+.toast{position:fixed;bottom:20px;right:20px;background:var(--gd);color:#fff;padding:12px 18px;border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,0.2);z-index:2000;animation:slideUp .3s;max-width:340px;font-size:13px}
+.toast.err{background:var(--rd)}
+@keyframes slideUp{from{transform:translateY(20px);opacity:0}to{transform:translateY(0);opacity:1}}
+
+/* ── ALERTS ── */
+.alert{padding:11px 14px;border-radius:8px;margin-bottom:14px;font-size:13px;display:flex;gap:10px;align-items:flex-start}
+.alert.info{background:var(--bl);color:#1E3A8A;border:1px solid #BFDBFE}
+.alert.warn{background:var(--al);color:#78350F;border:1px solid #FDE68A}
+.alert.danger{background:var(--rl);color:#7F1D1D;border:1px solid #FCA5A5}
+.alert.ok{background:var(--gl);color:#14532D;border:1px solid #86EFAC}
+
+/* ── EMPTY ── */
+.empty{text-align:center;padding:40px 20px;color:var(--muted);font-size:13px;background:var(--bg);border:2px dashed var(--border);border-radius:10px}
+.loading-state{padding:40px;text-align:center;color:var(--muted);font-size:13px}
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid var(--border);border-top-color:var(--p);border-radius:50%;animation:spin .6s linear infinite;vertical-align:middle;margin-right:6px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── FILTERS ── */
+.filter-bar{display:flex;gap:8px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
+.filter-bar input,.filter-bar select{padding:7px 11px;border:1px solid var(--bordd);border-radius:6px;background:#fff;font-size:13px;outline:none}
+.filter-bar input:focus,.filter-bar select:focus{border-color:var(--p)}
+
+/* ── DETAIL HEADERS ── */
+.detail-header{background:#fff;border:1px solid var(--border);border-radius:10px;padding:18px;margin-bottom:16px}
+.detail-header h1{font-size:22px;color:var(--pd);font-weight:700;margin-bottom:6px}
+.detail-meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.meta-chip{background:var(--pxl);color:var(--pd);padding:3px 10px;border-radius:11px;font-size:12px;font-weight:500}
+
+/* ── PROGRESS BARS ── */
+.prog-wrap{display:flex;align-items:center;gap:8px;min-width:100px}
+.prog-bar{flex:1;height:6px;background:#E5E7EB;border-radius:3px;overflow:hidden;min-width:60px}
+.prog-fill{height:100%;background:var(--p);border-radius:3px;transition:width .3s}
+.prog-fill.green{background:var(--gd)}
+.prog-fill.amber{background:var(--ad)}
+.prog-pct{font-size:11px;color:var(--muted);font-weight:600;min-width:34px;text-align:right}
+
+/* ── PIE DIAGRAM (mapa anatómico) ── */
+.foot-svg{cursor:pointer}
+.foot-svg .zone{fill:#F1F5F9;stroke:var(--bordd);stroke-width:1;transition:fill .15s}
+.foot-svg .zone:hover{fill:var(--pl)}
+.foot-svg .zone.has-lesion{fill:var(--al);stroke:var(--ad);stroke-width:1.5}
+.foot-svg .zone.severe{fill:var(--rl);stroke:var(--rd);stroke-width:1.5}
+.foot-svg .label{font-size:10px;fill:var(--muted);pointer-events:none;font-weight:500}
+
+/* ── TAB STYLE ── */
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--border);margin-bottom:18px;overflow-x:auto}
+.tab{padding:10px 16px;background:transparent;color:var(--muted);font-size:13px;font-weight:500;border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap;transition:all .12s}
+.tab:hover{color:var(--pd)}
+.tab.active{color:var(--pd);border-bottom-color:var(--p);font-weight:600}
+
+/* ── PATIENT QUICK INFO ── */
+.patient-strip{background:linear-gradient(135deg,var(--pl) 0%,#fff 100%);border:1px solid var(--pl);border-radius:10px;padding:14px 18px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+.patient-strip .info h3{font-size:16px;color:var(--pd);font-weight:700}
+.patient-strip .info p{font-size:12px;color:var(--muted);margin-top:2px}
+.patient-strip .alerts{display:flex;gap:6px;flex-wrap:wrap}
+.alert-chip{background:#fff;padding:4px 10px;border-radius:6px;font-size:11px;font-weight:600;border:1px solid var(--border);display:flex;align-items:center;gap:4px}
+.alert-chip.danger{border-color:var(--rd);color:var(--rd)}
+.alert-chip.warn{border-color:var(--ad);color:var(--ad)}
+.alert-chip.info{border-color:var(--bd);color:var(--bd)}
+
+/* ── LINK BUTTONS in tables ── */
+.link-btn{color:var(--p);cursor:pointer;text-decoration:underline}
+.link-btn:hover{color:var(--pd)}
+
+@media (max-width:768px){
+  .app{grid-template-columns:1fr}
+  .sidebar{display:none}
+  .form-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- ══ LOGIN VIEW ══ -->
+<div id="login-view" class="login-wrap">
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="ico">🏥</div>
+      <h1>Clínica AML</h1>
+      <p>Pie Diabético · Podiatría · Medicina General</p>
+    </div>
+    <div class="field">
+      <label>Correo electrónico</label>
+      <input type="email" id="lg-email" autocomplete="email" placeholder="usuario@correo.com">
+    </div>
+    <div class="field">
+      <label>Contraseña</label>
+      <input type="password" id="lg-pass" autocomplete="current-password" placeholder="••••••••">
+    </div>
+    <button id="lg-btn" onclick="doLogin()">Iniciar sesión</button>
+    <div class="login-err" id="lg-err"></div>
+  </div>
+</div>
+
+<!-- ══ APP VIEW ══ -->
+<div id="app-view" class="app" style="display:none">
+  <aside class="sidebar">
+    <div class="sb-header">
+      <h1>🏥 Clínica AML</h1>
+      <p>Sistema de gestión</p>
+    </div>
+    <nav class="sb-nav">
+      <div class="nav-section">Inicio</div>
+      <button class="nav-item" data-view="dashboard" onclick="nav('dashboard')"><span class="nav-icon">📊</span>Dashboard</button>
+
+      <div class="nav-section">Atención</div>
+      <button class="nav-item" data-view="agenda" onclick="nav('agenda')"><span class="nav-icon">📅</span>Agenda</button>
+      <button class="nav-item" data-view="pacientes" onclick="nav('pacientes')"><span class="nav-icon">👥</span>Pacientes</button>
+      <button class="nav-item" data-view="consultas" onclick="nav('consultas')"><span class="nav-icon">🩺</span>Consultas</button>
+      <button class="nav-item" data-view="lesiones" onclick="nav('lesiones')"><span class="nav-icon">🦶</span>Lesiones del pie</button>
+
+      <div class="nav-section">Operación</div>
+      <button class="nav-item" data-view="laboratorio" onclick="nav('laboratorio')"><span class="nav-icon">🧪</span>Laboratorio</button>
+      <button class="nav-item" data-view="inventario" onclick="nav('inventario')"><span class="nav-icon">📦</span>Inventario</button>
+      <button class="nav-item" data-view="whatsapp" onclick="nav('whatsapp')"><span class="nav-icon">💬</span>WhatsApp</button>
+
+      <div class="nav-section" id="nav-admin-sec" style="display:none">Administración</div>
+      <button class="nav-item" id="nav-config" style="display:none" data-view="configuracion" onclick="nav('configuracion')"><span class="nav-icon">⚙️</span>Configuración</button>
+    </nav>
+    <div class="sb-footer">
+      <div class="sb-user">
+        <div class="sb-avatar" id="sb-avatar">?</div>
+        <div style="flex:1;min-width:0">
+          <div style="color:var(--text);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" id="sb-name">—</div>
+          <div id="sb-role" style="font-size:10px;text-transform:uppercase">—</div>
+        </div>
+      </div>
+      <div class="sb-logout" onclick="doLogout()">↩ Cerrar sesión</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <h2 id="topbar-title">Dashboard</h2>
+      <div class="topbar-actions" id="topbar-actions"></div>
+    </header>
+    <div class="content" id="main-content"></div>
+  </main>
+</div>
+
+<!-- ══ MODALS ══ -->
+<div class="modal-wrap" id="modal-paciente"><div class="modal modal-xl" id="modal-paciente-body"></div></div>
+<div class="modal-wrap" id="modal-cita"><div class="modal modal-lg" id="modal-cita-body"></div></div>
+<div class="modal-wrap" id="modal-consulta"><div class="modal modal-xl" id="modal-consulta-body"></div></div>
+<div class="modal-wrap" id="modal-lesion"><div class="modal modal-xl" id="modal-lesion-body"></div></div>
+<div class="modal-wrap" id="modal-evalpod"><div class="modal modal-xl" id="modal-evalpod-body"></div></div>
+<div class="modal-wrap" id="modal-medicamento"><div class="modal modal-lg" id="modal-medicamento-body"></div></div>
+<div class="modal-wrap" id="modal-alergia"><div class="modal modal-lg" id="modal-alergia-body"></div></div>
+<div class="modal-wrap" id="modal-signos"><div class="modal modal-lg" id="modal-signos-body"></div></div>
+<div class="modal-wrap" id="modal-lab"><div class="modal modal-lg" id="modal-lab-body"></div></div>
+<div class="modal-wrap" id="modal-receta"><div class="modal modal-lg" id="modal-receta-body"></div></div>
+<div class="modal-wrap" id="modal-inv-item"><div class="modal modal-lg" id="modal-inv-item-body"></div></div>
+<div class="modal-wrap" id="modal-inv-mov"><div class="modal" id="modal-inv-mov-body"></div></div>
+<div class="modal-wrap" id="modal-whatsapp"><div class="modal modal-lg" id="modal-whatsapp-body"></div></div>
+<div class="modal-wrap" id="modal-confirm"><div class="modal" id="modal-confirm-body"></div></div>
+
+<script>
+// ════════════════════════════════════════════════════════════════════════════
+// CONFIGURACIÓN SUPABASE — REEMPLAZAR CON LOS VALORES REALES
+// ════════════════════════════════════════════════════════════════════════════
+const SUPABASE_URL = 'https://iyvzwytfnwaughlroncs.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_tlz624XnCdZj5vrBxoThwg_207EtCga';
+
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+// ════════════════════════════════════════════════════════════════════════════
+// ESTADO GLOBAL
+// ════════════════════════════════════════════════════════════════════════════
+const app = {
+  user: null,
+  profile: null,
+  view: 'dashboard',
+  pacienteId: null,
+  consultaId: null,
+  lists: {},        // listas configurables por categoria
+  config: {}        // config_clinica
+};
+
+// ════════════════════════════════════════════════════════════════════════════
+// HELPERS
+// ════════════════════════════════════════════════════════════════════════════
+const v = (id) => { const e = document.getElementById(id); return e ? e.value.trim() : ''; };
+const numv = (id) => { const x = parseFloat(v(id)); return isNaN(x) ? null : x; };
+const intv = (id) => { const x = parseInt(v(id)); return isNaN(x) ? null : x; };
+const chkv = (id) => { const e = document.getElementById(id); return e ? e.checked : false; };
+
+const esc = (s) => {
+  if (s === null || s === undefined) return '';
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+};
+
+const fmtNum = (n) => {
+  if (n === null || n === undefined || n === '') return '0';
+  const x = Number(n);
+  if (isNaN(x)) return '0';
+  return x.toLocaleString('es-HN', { maximumFractionDigits: 2 });
+};
+
+const fmtDate = (d) => {
+  if (!d) return '';
+  const dt = new Date(d.length <= 10 ? d + 'T00:00:00' : d);
+  if (isNaN(dt)) return '';
+  return dt.toLocaleDateString('es-HN', { day: '2-digit', month: '2-digit', year: 'numeric' });
+};
+
+const fmtDateTime = (d) => {
+  if (!d) return '';
+  const dt = new Date(d);
+  if (isNaN(dt)) return '';
+  return dt.toLocaleString('es-HN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+};
+
+const fmtTime = (t) => {
+  if (!t) return '';
+  return t.substring(0, 5);
+};
+
+const todayISO = () => new Date().toISOString().split('T')[0];
+
+const calcEdad = (fechaNac) => {
+  if (!fechaNac) return null;
+  const dt = new Date(fechaNac + 'T00:00:00');
+  if (isNaN(dt)) return null;
+  const hoy = new Date();
+  let edad = hoy.getFullYear() - dt.getFullYear();
+  const m = hoy.getMonth() - dt.getMonth();
+  if (m < 0 || (m === 0 && hoy.getDate() < dt.getDate())) edad--;
+  return edad;
+};
+
+const calcIMC = (peso, talla) => {
+  if (!peso || !talla || talla <= 0) return null;
+  const m = talla / 100;
+  return Math.round((peso / (m * m)) * 100) / 100;
+};
+
+const isAdmin = () => app.profile && app.profile.role === 'administrador';
+const isDoctor = () => app.profile && (app.profile.role === 'doctor' || app.profile.role === 'administrador');
+const isLab = () => app.profile && (app.profile.role === 'laboratorio' || app.profile.role === 'administrador');
+
+// ── TOAST ──
+function toast(msg, isErr = false) {
+  document.querySelectorAll('.toast').forEach(t => t.remove());
+  const t = document.createElement('div');
+  t.className = 'toast' + (isErr ? ' err' : '');
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 3500);
+}
+
+// ── MODAL ──
+function openM(id) { document.getElementById(id).classList.add('open'); }
+function closeM(id) { document.getElementById(id).classList.remove('open'); }
+
+// ── DELETE CONFIRM ──
+async function confirmDelete(table, id, then) {
+  document.getElementById('modal-confirm-body').innerHTML = `
+    <h2>¿Confirmar eliminación?</h2>
+    <p style="color:var(--muted);margin-bottom:18px">Esta acción no se puede deshacer.</p>
+    <div class="form-actions">
+      <button class="btn-ghost" onclick="closeM('modal-confirm')">Cancelar</button>
+      <button class="btn-danger" onclick="doDelete('${table}','${id}',${then ? "'"+then+"'" : 'null'})">Eliminar</button>
+    </div>`;
+  openM('modal-confirm');
+}
+async function doDelete(table, id, then) {
+  const { error } = await sb.from(table).delete().eq('id', id);
+  closeM('modal-confirm');
+  if (error) return toast('Error: ' + error.message, true);
+  toast('Eliminado.');
+  if (then && window[then]) window[then]();
+  else render();
+}
+
+// ── SELECT DINÁMICO desde config_lista ──
+function selListas(categoria, valActual = '', extraOpts = '') {
+  const items = app.lists[categoria] || [];
+  return `<option value="">— Seleccionar —</option>${extraOpts}` +
+    items.map(o => `<option value="${esc(o)}"${o === valActual ? ' selected' : ''}>${esc(o)}</option>`).join('');
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// AUTH
+// ════════════════════════════════════════════════════════════════════════════
+async function doLogin() {
+  const email = v('lg-email');
+  const pass = v('lg-pass');
+  const errEl = document.getElementById('lg-err');
+  errEl.textContent = '';
+  if (!email || !pass) { errEl.textContent = 'Ingresa correo y contraseña.'; return; }
+
+  document.getElementById('lg-btn').textContent = 'Ingresando...';
+  document.getElementById('lg-btn').disabled = true;
+
+  const { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
+
+  document.getElementById('lg-btn').textContent = 'Iniciar sesión';
+  document.getElementById('lg-btn').disabled = false;
+
+  if (error) {
+    errEl.textContent = error.message === 'Invalid login credentials'
+      ? 'Credenciales inválidas. Revisa tu correo y contraseña.'
+      : error.message;
+    return;
+  }
+
+  app.user = data.user;
+  await loadProfile();
+  await loadLists();
+  await loadConfig();
+  showApp();
+}
+
+async function doLogout() {
+  await sb.auth.signOut();
+  app.user = null;
+  app.profile = null;
+  document.getElementById('app-view').style.display = 'none';
+  document.getElementById('login-view').style.display = 'flex';
+  document.getElementById('lg-email').value = '';
+  document.getElementById('lg-pass').value = '';
+}
+
+async function loadProfile() {
+  if (!app.user) return;
+  const { data, error } = await sb.from('profiles').select('*').eq('id', app.user.id).single();
+  if (error || !data) {
+    console.error('Perfil no encontrado:', error);
+    toast('Perfil no encontrado. Contacta al administrador.', true);
+    return doLogout();
+  }
+  app.profile = data;
+
+  // UI: nombre, avatar, rol
+  document.getElementById('sb-name').textContent = data.full_name || data.email;
+  document.getElementById('sb-role').textContent = data.role;
+  document.getElementById('sb-avatar').textContent = (data.full_name || data.email || '?').charAt(0).toUpperCase();
+
+  // Mostrar admin/configuración solo para admin/doctor
+  if (isAdmin()) {
+    document.getElementById('nav-admin-sec').style.display = '';
+    document.getElementById('nav-config').style.display = '';
+  }
+}
+
+async function loadLists() {
+  const { data } = await sb.from('config_lista').select('categoria,valor').eq('activo', true).order('orden');
+  app.lists = {};
+  (data || []).forEach(r => {
+    if (!app.lists[r.categoria]) app.lists[r.categoria] = [];
+    app.lists[r.categoria].push(r.valor);
+  });
+}
+
+async function loadConfig() {
+  const { data } = await sb.from('config_clinica').select('clave,valor');
+  app.config = {};
+  (data || []).forEach(r => { app.config[r.clave] = r.valor; });
+}
+
+// ── Inicio: revisar si hay sesión activa ──
+async function checkSession() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (session && session.user) {
+    app.user = session.user;
+    await loadProfile();
+    await loadLists();
+    await loadConfig();
+    showApp();
+  } else {
+    document.getElementById('login-view').style.display = 'flex';
+    document.getElementById('app-view').style.display = 'none';
+  }
+}
+
+function showApp() {
+  document.getElementById('login-view').style.display = 'none';
+  document.getElementById('app-view').style.display = 'grid';
+  nav('dashboard');
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// NAVEGACIÓN Y RENDER
+// ════════════════════════════════════════════════════════════════════════════
+function nav(view, params = {}) {
+  app.view = view;
+  if (params.pacienteId !== undefined) app.pacienteId = params.pacienteId;
+  if (params.consultaId !== undefined) app.consultaId = params.consultaId;
+
+  // Activar item del sidebar
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+  const btn = document.querySelector(`.nav-item[data-view="${view}"]`);
+  if (btn) btn.classList.add('active');
+
+  render();
+}
+
+async function render() {
+  const titles = {
+    dashboard: 'Dashboard',
+    agenda: 'Agenda',
+    pacientes: 'Pacientes',
+    paciente_detalle: 'Expediente del paciente',
+    consultas: 'Consultas',
+    lesiones: 'Lesiones del pie',
+    laboratorio: 'Laboratorio',
+    inventario: 'Inventario',
+    whatsapp: 'WhatsApp',
+    configuracion: 'Configuración'
+  };
+  document.getElementById('topbar-title').textContent = titles[app.view] || '—';
+  document.getElementById('topbar-actions').innerHTML = '';
+  document.getElementById('main-content').innerHTML = '<div class="loading-state"><span class="spinner"></span> Cargando...</div>';
+
+  try {
+    switch (app.view) {
+      case 'dashboard':       await renderDashboard(); break;
+      case 'agenda':          await renderAgenda(); break;
+      case 'pacientes':       await renderPacientes(); break;
+      case 'paciente_detalle': await renderPacienteDetalle(); break;
+      case 'consultas':       await renderConsultas(); break;
+      case 'lesiones':        await renderLesiones(); break;
+      case 'laboratorio':     await renderLaboratorio(); break;
+      case 'inventario':      await renderInventario(); break;
+      case 'whatsapp':        await renderWhatsApp(); break;
+      case 'configuracion':   await renderConfiguracion(); break;
+      default: document.getElementById('main-content').innerHTML = '<div class="empty">Vista no encontrada.</div>';
+    }
+  } catch (err) {
+    console.error(err);
+    document.getElementById('main-content').innerHTML = `<div class="alert danger"><span>⚠️</span><div><strong>Error al cargar</strong><br>${esc(err.message || String(err))}</div></div>`;
+  }
+}
+
+// Auto-init al cargar
+window.addEventListener('DOMContentLoaded', checkSession);
+
+
+// ════════════════════════════════════════════════════════════════════════════
+// MÓDULO · DASHBOARD
+// ════════════════════════════════════════════════════════════════════════════
+async function renderDashboard() {
+  const today = todayISO();
+
+  const [
+    { count: totPac },
+    { count: pacDiab },
+    { data: citasHoy },
+    { count: lesionesActivas },
+    { data: stockBajo },
+    { data: ultimasConsultas }
+  ] = await Promise.all([
+    sb.from('paciente').select('*', { count: 'exact', head: true }).eq('estado', 'activo'),
+    sb.from('paciente').select('*', { count: 'exact', head: true }).eq('es_diabetico', true).eq('estado', 'activo'),
+    sb.from('cita').select('*,paciente(nombres,apellidos)').eq('fecha_cita', today).order('hora_cita'),
+    sb.from('lesion_pie').select('*', { count: 'exact', head: true }).in('estado_lesion', ['activa', 'en_tratamiento', 'empeorada']),
+    sb.from('inventario_item').select('id,nombre,area,stock_actual,stock_minimo,unidad').eq('activo', true).order('stock_actual'),
+    sb.from('consulta').select('id,fecha,paciente_id,motivo_consulta,paciente(nombres,apellidos)').order('created_at', { ascending: false }).limit(5)
+  ]);
+
+  const stockBajoFiltrado = (stockBajo || []).filter(i => Number(i.stock_actual) <= Number(i.stock_minimo));
+
+  document.getElementById('main-content').innerHTML = `
+    <div class="metric-grid">
+      <div class="metric-card" onclick="nav('pacientes')">
+        <div class="lbl">Pacientes activos</div>
+        <div class="val">${totPac || 0}</div>
+        <div class="sub">${pacDiab || 0} con diabetes</div>
+      </div>
+      <div class="metric-card" onclick="nav('agenda')">
+        <div class="lbl">Citas hoy</div>
+        <div class="val" style="color:var(--p)">${(citasHoy || []).length}</div>
+        <div class="sub">${(citasHoy || []).filter(c => c.estado === 'finalizada').length} finalizadas</div>
+      </div>
+      <div class="metric-card" onclick="nav('lesiones')">
+        <div class="lbl">Lesiones activas</div>
+        <div class="val" style="color:${(lesionesActivas || 0) > 5 ? 'var(--rd)' : 'var(--ad)'}">${lesionesActivas || 0}</div>
+        <div class="sub">en seguimiento</div>
+      </div>
+      <div class="metric-card" onclick="nav('inventario')">
+        <div class="lbl">Stock bajo</div>
+        <div class="val" style="color:${stockBajoFiltrado.length ? 'var(--rd)' : 'var(--gd)'}">${stockBajoFiltrado.length}</div>
+        <div class="sub">items bajo mínimo</div>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+      <div class="card">
+        <div class="card-title">📅 Citas de hoy</div>
+        ${(citasHoy || []).length ? `<div class="table-wrap" style="border:none;margin:0">
+          <table>
+            <thead><tr><th>Hora</th><th>Paciente</th><th>Motivo</th><th>Estado</th></tr></thead>
+            <tbody>${citasHoy.map(c => `<tr style="cursor:pointer" onclick="abrirCita('${c.id}')">
+              <td><strong>${fmtTime(c.hora_cita)}</strong></td>
+              <td>${esc((c.paciente?.nombres || '') + ' ' + (c.paciente?.apellidos || ''))}</td>
+              <td style="font-size:12px;color:var(--muted)">${esc(c.motivo || '')}</td>
+              <td><span class="badge ${c.estado}">${esc(c.estado)}</span></td>
+            </tr>`).join('')}</tbody>
+          </table>
+        </div>` : '<div class="empty" style="padding:24px">Sin citas hoy.</div>'}
+      </div>
+
+      <div class="card">
+        <div class="card-title">🩺 Últimas consultas</div>
+        ${(ultimasConsultas || []).length ? `<div class="table-wrap" style="border:none;margin:0">
+          <table>
+            <thead><tr><th>Fecha</th><th>Paciente</th><th>Motivo</th></tr></thead>
+            <tbody>${ultimasConsultas.map(c => `<tr style="cursor:pointer" onclick="nav('paciente_detalle',{pacienteId:'${c.paciente_id}'})">
+              <td style="font-size:12px">${fmtDate(c.fecha)}</td>
+              <td>${esc((c.paciente?.nombres || '') + ' ' + (c.paciente?.apellidos || ''))}</td>
+              <td style="font-size:12px;color:var(--muted)">${esc((c.motivo_consulta || '').substring(0, 50))}</td>
+            </tr>`).join('')}</tbody>
+          </table>
+        </div>` : '<div class="empty" style="padding:24px">Sin consultas registradas.</div>'}
+      </div>
+    </div>
+
+    ${stockBajoFiltrado.length ? `<div class="card">
+      <div class="card-title">⚠️ Items con stock bajo</div>
+      <div class="table-wrap" style="border:none;margin:0">
+        <table>
+          <thead><tr><th>Item</th><th>Área</th><th>Stock actual</th><th>Mínimo</th></tr></thead>
+          <tbody>${stockBajoFiltrado.slice(0, 10).map(i => `<tr>
+            <td>${esc(i.nombre)}</td>
+            <td><span class="badge ${i.area === 'clinica' ? 'agendada' : i.area === 'laboratorio' ? 'completado' : 'inactivo'}">${esc(i.area)}</span></td>
+            <td style="color:var(--rd);font-weight:600">${fmtNum(i.stock_actual)} ${esc(i.unidad)}</td>
+            <td>${fmtNum(i.stock_minimo)} ${esc(i.unidad)}</td>
+          </tr>`).join('')}</tbody>
+        </table>
+      </div>
+    </div>` : ''}
+  `;
+}
+
+async function abrirCita(citaId) {
+  const { data: c } = await sb.from('cita').select('*').eq('id', citaId).single();
+  if (c) openCitaForm(citaId);
+}
+
+
+// ════════════════════════════════════════════════════════════════════════════
+// MÓDULO · AGENDA
+// ════════════════════════════════════════════════════════════════════════════
+async function renderAgenda() {
+  document.getElementById('topbar-actions').innerHTML = `
+    <button class="btn-primary" onclick="openCitaForm()">+ Nueva cita</button>`;
+
+  // Filtros
+  const params = new URLSearchParams(location.hash.substring(1));
+  const fechaFiltro = params.get('fecha') || todayISO();
+
+  const { data: citas } = await sb.from('cita')
+    .select('*,paciente(nombres,apellidos,telefono_whatsapp,es_diabetico),profiles!cita_doctor_id_fkey(full_name)')
+    .eq('fecha_cita', fechaFiltro)
+    .order('hora_cita');
+
+  document.getElementById('main-content').innerHTML = `
+    <div class="filter-bar">
+      <input type="date" id="ag-fecha" value="${fechaFiltro}" onchange="cambiarFechaAgenda()">
+      <button class="btn-ghost" onclick="cambiarFechaAgenda(-1)">← Día anterior</button>
+      <button class="btn-ghost" onclick="cambiarFechaAgenda(0)">Hoy</button>
+      <button class="btn-ghost" onclick="cambiarFechaAgenda(1)">Día siguiente →</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📅 Agenda del ${fmtDate(fechaFiltro)}</div>
+      ${(citas || []).length ? `<div class="table-wrap" style="border:none;margin:0">
+        <table>
+          <thead><tr>
+            <th>Hora</th><th>Paciente</th><th>Motivo</th><th>Servicio</th>
+            <th>Doctor</th><th>Estado</th><th>Costo</th><th></th>
+          </tr></thead>
+          <tbody>${citas.map(c => `<tr>
+            <td><strong>${fmtTime(c.hora_cita)}</strong><div style="font-size:10px;color:var(--muted)">${c.duracion_min || 30}min</div></td>
+            <td>
+              <div style="font-weight:500">${esc((c.paciente?.nombres || '') + ' ' + (c.paciente?.apellidos || ''))}</div>
+              <div style="font-size:11px;color:var(--muted)">${c.paciente?.es_diabetico ? '🩸 Diabético' : ''}</div>
+            </td>
+            <td style="font-size:12px">${esc(c.motivo || '—')}</td>
+            <td style="font-size:12px;color:var(--muted)">${esc(c.servicio_tipo || '—')}</td>
+            <td style="font-size:12px;color:var(--muted)">${esc(c.profiles?.full_name || '—')}</td>
+            <td><span class="badge ${c.estado}">${esc(c.estado)}</span></td>
+            <td style="font-size:12px">L ${fmtNum(c.costo)}${c.pagado ? ' ✓' : ''}</td>
+            <td class="action-row">
+              ${c.paciente_id ? `<button class="icon-btn" onclick="nav('paciente_detalle',{pacienteId:'${c.paciente_id}'})" title="Expediente">📋</button>` : ''}
+              <button class="icon-btn" onclick="openCitaForm('${c.id}')" title="Editar">✏️</button>
+              ${isAdmin() ? `<button class="icon-btn del" onclick="confirmDelete('cita','${c.id}')" title="Eliminar">🗑</button>` : ''}
+            </td>
+          </tr>`).join('')}</tbody>
+        </table>
+      </div>` : '<div class="empty">Sin citas para esta fecha.</div>'}
+    </div>
+  `;
+}
+
+function cambiarFechaAgenda(delta = null) {
+  let f;
+  if (delta === null) {
+    f = v('ag-fecha');
+  } else if (delta === 0) {
+    f = todayISO();
+  } else {
+    const cur = v('ag-fecha') || todayISO();
+    const d = new Date(cur + 'T00:00:00');
+    d.setDate(d.getDate() + delta);
+    f = d.toISOString().split('T')[0];
+  }
+  location.hash = '?fecha=' + f;
+  render();
+}
+
+async function openCitaForm(id = null) {
+  let c = {};
+  if (id) {
+    const { data } = await sb.from('cita').select('*').eq('id', id).single();
+    c = data || {};
+  }
+
+  // Cargar pacientes para el selector
+  const { data: pacs } = await sb.from('paciente').select('id,nombres,apellidos,numero_expediente').eq('estado', 'activo').order('apellidos');
+  const { data: docs } = await sb.from('profiles').select('id,full_name').in('role', ['doctor', 'administrador']).eq('activo', true);
+
+  document.getElementById('modal-cita-body').innerHTML = `
+    <h2>${id ? '✏️ Editar cita' : '➕ Nueva cita'}</h2>
+    <div class="form-grid">
+      <div class="field full">
+        <label>Paciente *</label>
+        <select id="cf-paciente">
+          <option value="">— Seleccionar —</option>
+          ${(pacs || []).map(p => `<option value="${p.id}"${p.id === c.paciente_id ? ' selected' : ''}>${esc((p.numero_expediente ? p.numero_expediente + ' · ' : '') + p.apellidos + ', ' + p.nombres)}</option>`).join('')}
+        </select>
+      </div>
+      <div class="field">
+        <label>Fecha *</label>
+        <input type="date" id="cf-fecha" value="${c.fecha_cita || todayISO()}">
+      </div>
+      <div class="field">
+        <label>Hora *</label>
+        <input type="time" id="cf-hora" value="${c.hora_cita || '08:00'}">
+      </div>
+      <div class="field">
+        <label>Duración (min)</label>
+        <input type="number" id="cf-duracion" value="${c.duracion_min || 30}" min="5" step="5">
+      </div>
+      <div class="field">
+        <label>Consultorio</label>
+        <select id="cf-consultorio">
+          <option value="">—</option>
+          <option value="Consultorio 1"${c.consultorio === 'Consultorio 1' ? ' selected' : ''}>Consultorio 1</option>
+          <option value="Consultorio 2"${c.consultorio === 'Consultorio 2' ? ' selected' : ''}>Consultorio 2</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Doctor</label>
+        <select id="cf-doctor">
+          <option value="">—</option>
+          ${(docs || []).map(d => `<option value="${d.id}"${d.id === c.doctor_id ? ' selected' : ''}>${esc(d.full_name)}</option>`).join('')}
+        </select>
+      </div>
+      <div class="field">
+        <label>Motivo</label>
+        <select id="cf-motivo">${selListas('motivo_consulta', c.motivo)}</select>
+      </div>
+      <div class="field">
+        <label>Tipo de servicio</label>
+        <select id="cf-servicio">${selListas('servicio_tipo', c.servicio_tipo)}</select>
+      </div>
+      <div class="field">
+        <label>Canal de agenda</label>
+        <select id="cf-canal">${selListas('canal_agenda', c.canal_agenda)}</select>
+      </div>
+      <div class="field">
+        <label>Estado</label>
+        <select id="cf-estado">
+          <option value="agendada"${c.estado === 'agendada' ? ' selected' : ''}>Agendada</option>
+          <option value="confirmada"${c.estado === 'confirmada' ? ' selected' : ''}>Confirmada</option>
+          <option value="en_consulta"${c.estado === 'en_consulta' ? ' selected' : ''}>En consulta</option>
+          <option value="finalizada"${c.estado === 'finalizada' ? ' selected' : ''}>Finalizada</option>
+          <option value="cancelada"${c.estado === 'cancelada' ? ' selected' : ''}>Cancelada</option>
+          <option value="no_asistio"${c.estado === 'no_asistio' ? ' selected' : ''}>No asistió</option>
+          <option value="reagendada"${c.estado === 'reagendada' ? ' selected' : ''}>Reagendada</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Costo (L)</label>
+        <input type="number" id="cf-costo" step="0.01" value="${c.costo || app.config.consulta_costo_default || 500}">
+      </div>
+      <div class="field">
+        <label>Método de pago</label>
+        <select id="cf-pago">${selListas('metodo_pago', c.metodo_pago)}</select>
+      </div>
+      <div class="field">
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;margin-top:18px">
+          <input type="checkbox" id="cf-pagado"${c.pagado ? ' checked' : ''}>
+          <span>Pagado</span>
+        </label>
+      </div>
+      <div class="field full">
+        <label>Notas</label>
+        <textarea id="cf-notas" rows="2">${esc(c.notas || '')}</textarea>
+      </div>
+    </div>
+    <div class="form-actions">
+      ${id && isAdmin() ? `<button class="btn-danger" onclick="confirmDelete('cita','${id}')" style="margin-right:auto">🗑 Eliminar</button>` : ''}
+      <button class="btn-ghost" onclick="closeM('modal-cita')">Cancelar</button>
+      <button class="btn-primary" onclick="saveCita('${id || ''}')">💾 Guardar</button>
+    </div>
+  `;
+  openM('modal-cita');
+}
+
+async function saveCita(id) {
+  const pid = v('cf-paciente');
+  if (!pid) return toast('Selecciona un paciente.', true);
+
+  const payload = {
+    paciente_id: pid,
+    fecha_cita: v('cf-fecha'),
+    hora_cita: v('cf-hora'),
+    duracion_min: intv('cf-duracion') || 30,
+    consultorio: v('cf-consultorio') || null,
+    doctor_id: v('cf-doctor') || null,
+    motivo: v('cf-motivo') || null,
+    servicio_tipo: v('cf-servicio') || null,
+    canal_agenda: v('cf-canal') || null,
+    estado: v('cf-estado') || 'agendada',
+    costo: numv('cf-costo') || 0,
+    metodo_pago: v('cf-pago') || null,
+    pagado: chkv('cf-pagado'),
+    notas: v('cf-notas') || null,
+    updated_at: new Date().toISOString()
+  };
+
+  if (!id) payload.creada_por = app.user.id;
+
+  const { error } = id
+    ? await sb.from('cita').update(payload).eq('id', id)
+    : await sb.from('cita').insert(payload);
+
+  if (error) return toast('Error: ' + error.message, true);
+  closeM('modal-cita');
+  toast(id ? 'Cita actualizada.' : 'Cita creada.');
+  render();
+}
+
+
+// ════════════════════════════════════════════════════════════════════════════
+// MÓDULO · PACIENTES
+// ════════════════════════════════════════════════════════════════════════════
+async function renderPacientes() {
+  document.getElementById('topbar-actions').innerHTML = `
+    <button class="btn-primary" onclick="openPacienteForm()">+ Nuevo paciente</button>`;
+
+  const { data: pacs } = await sb.from('paciente')
+    .select('id,numero_expediente,identidad,nombres,apellidos,fecha_nacimiento,edad,telefono_principal,telefono_whatsapp,es_diabetico,tipo_diabetes,riesgo_podiatrico,estado,created_at')
+    .order('apellidos');
+
+  window._pacientes = pacs || [];
+
+  document.getElementById('main-content').innerHTML = `
+    <div class="filter-bar">
+      <input type="text" id="pf-search" placeholder="🔍 Buscar por nombre, expediente o identidad..." oninput="filtrarPacientes()" style="flex:1;min-width:200px">
+      <select id="pf-diab" onchange="filtrarPacientes()">
+        <option value="">Todos</option>
+        <option value="si">🩸 Diabéticos</option>
+        <option value="no">No diabéticos</option>
+      </select>
+      <select id="pf-riesgo" onchange="filtrarPacientes()">
+        <option value="">Todo riesgo</option>
+        <option value="0">Riesgo 0 (muy bajo)</option>
+        <option value="1">Riesgo 1 (bajo)</option>
+        <option value="2">Riesgo 2 (moderado)</option>
+        <option value="3">Riesgo 3 (alto)</option>
+      </select>
+      <select id="pf-estado" onchange="filtrarPacientes()">
+        <option value="activo">Activos</option>
+        <option value="inactivo">Inactivos</option>
+        <option value="archivado">Archivados</option>
+        <option value="">Todos</option>
+      </select>
+    </div>
+    <div id="pac-body"></div>`;
+  filtrarPacientes();
+}
+
+function filtrarPacientes() {
+  const s = (v('pf-search') || '').toLowerCase();
+  const diab = v('pf-diab');
+  const riesgo = v('pf-riesgo');
+  const estado = v('pf-estado') || 'activo';
+  const arr = (window._pacientes || []).filter(p => {
+    if (estado && p.estado !== estado) return false;
+    if (diab === 'si' && !p.es_diabetico) return false;
+    if (diab === 'no' && p.es_diabetico) return false;
+    if (riesgo !== '' && riesgo && String(p.riesgo_podiatrico) !== riesgo) return false;
+    if (s) {
+      const txt = ((p.numero_expediente || '') + ' ' + (p.identidad || '') + ' ' + (p.nombres || '') + ' ' + (p.apellidos || '')).toLowerCase();
+      if (!txt.includes(s)) return false;
+    }
+    return true;
+  });
+  renderPacientesList(arr);
+}
+
+function renderPacientesList(pacs) {
+  const html = pacs.length ? `<div class="table-wrap">
+    <table>
+      <thead><tr>
+        <th>Expediente</th><th>Nombre</th><th>Edad</th><th>Identidad</th>
+        <th>Teléfono</th><th>Diabetes</th><th>Riesgo</th><th>Estado</th><th></th>
+      </tr></thead>
+      <tbody>${pacs.map(p => {
+        const riesgoBadge = p.es_diabetico ? `<span class="badge ${p.riesgo_podiatrico >= 2 ? 'cancelada' : p.riesgo_podiatrico === 1 ? 'en_consulta' : 'completado'}">R${p.riesgo_podiatrico || 0}</span>` : '';
+        return `<tr style="cursor:pointer" onclick="nav('paciente_detalle',{pacienteId:'${p.id}'})">
+          <td><strong style="font-size:13px">${esc(p.numero_expediente || '—')}</strong></td>
+          <td><strong>${esc(p.apellidos)}, ${esc(p.nombres)}</strong></td>
+          <td style="font-size:12px">${p.edad !== null && p.edad !== undefined ? p.edad + ' años' : '—'}</td>
+          <td style="font-size:12px;color:var(--muted)">${esc(p.identidad || '—')}</td>
+          <td style="font-size:12px">${esc(p.telefono_principal || p.telefono_whatsapp || '—')}</td>
+          <td>${p.es_diabetico ? `<span class="badge cancelada">🩸 ${esc(p.tipo_diabetes || 'Sí')}</span>` : '—'}</td>
+          <td>${riesgoBadge}</td>
+          <td><span class="badge ${p.estado}">${esc(p.estado)}</span></td>
+          <td class="action-row" onclick="event.stopPropagation()">
+            <button class="icon-btn" onclick="openPacienteForm('${p.id}')" title="Editar">✏️</button>
+            ${isAdmin() ? `<button class="icon-btn del" onclick="confirmDelete('paciente','${p.id}','renderPacientes')" title="Eliminar">🗑</button>` : ''}
+          </td>
+        </tr>`;
+      }).join('')}</tbody>
+    </table>
+  </div>` : '<div class="empty">Sin pacientes que coincidan con los filtros.</div>';
+  document.getElementById('pac-body').innerHTML = html;
+}
+
+async function openPacienteForm(id = null) {
+  let p = { es_diabetico: false, es_hipertenso: false, fuma: false, consume_alcohol: false, riesgo_podiatrico: 0 };
+  if (id) {
+    const { data } = await sb.from('paciente').select('*').eq('id', id).single();
+    p = data || p;
+  } else {
+    // Auto-generar número expediente
+    const { count } = await sb.from('paciente').select('*', { count: 'exact', head: true });
+    p.numero_expediente = 'AML-' + String((count || 0) + 1).padStart(4, '0');
+  }
+
+  document.getElementById('modal-paciente-body').innerHTML = `
+    <h2>${id ? '✏️ Editar paciente' : '➕ Nuevo paciente'}</h2>
+
+    <h3>📋 Identificación</h3>
+    <div class="form-grid">
+      <div class="field">
+        <label>N° de expediente</label>
+        <input type="text" id="pf-exp" value="${esc(p.numero_expediente || '')}">
+      </div>
+      <div class="field">
+        <label>Identidad (13 dígitos)</label>
+        <input type="text" id="pf-iden" value="${esc(p.identidad || '')}" maxlength="20">
+      </div>
+      <div class="field">
+        <label>Nombres *</label>
+        <input type="text" id="pf-nombres" value="${esc(p.nombres || '')}">
+      </div>
+      <div class="field">
+        <label>Apellidos *</label>
+        <input type="text" id="pf-apellidos" value="${esc(p.apellidos || '')}">
+      </div>
+      <div class="field">
+        <label>Fecha de nacimiento</label>
+        <input type="date" id="pf-fnac" value="${p.fecha_nacimiento || ''}" onchange="actualizarEdad()">
+      </div>
+      <div class="field">
+        <label>Género</label>
+        <select id="pf-genero">
+          <option value="">—</option>
+          <option value="F"${p.genero === 'F' ? ' selected' : ''}>Femenino</option>
+          <option value="M"${p.genero === 'M' ? ' selected' : ''}>Masculino</option>
+          <option value="Otro"${p.genero === 'Otro' ? ' selected' : ''}>Otro</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Estado civil</label>
+        <select id="pf-civil">${selListas('estado_civil', p.estado_civil)}</select>
+      </div>
+      <div class="field">
+        <label>Ocupación</label>
+        <input type="text" id="pf-ocup" value="${esc(p.ocupacion || '')}">
+      </div>
+    </div>
+
+    <h3>📞 Contacto</h3>
+    <div class="form-grid">
+      <div class="field">
+        <label>Teléfono principal</label>
+        <input type="tel" id="pf-tel" value="${esc(p.telefono_principal || '')}">
+      </div>
+      <div class="field">
+        <label>WhatsApp</label>
+        <input type="tel" id="pf-wa" value="${esc(p.telefono_whatsapp || '')}">
+      </div>
+      <div class="field">
+        <label>Email</label>
+        <input type="email" id="pf-email" value="${esc(p.email || '')}">
+      </div>
+      <div class="field">
+        <label>Departamento</label>
+        <select id="pf-depto">${selListas('departamento', p.departamento)}</select>
+      </div>
+      <div class="field full">
+        <label>Dirección</label>
+        <input type="text" id="pf-direccion" value="${esc(p.direccion || '')}">
+      </div>
+      <div class="field">
+        <label>Municipio</label>
+        <input type="text" id="pf-municipio" value="${esc(p.municipio || '')}">
+      </div>
+    </div>
+
+    <h3>🚨 Contacto de emergencia</h3>
+    <div class="form-grid">
+      <div class="field">
+        <label>Nombre</label>
+        <input type="text" id="pf-em-nom" value="${esc(p.emergencia_nombre || '')}">
+      </div>
+      <div class="field">
+        <label>Parentesco</label>
+        <input type="text" id="pf-em-par" value="${esc(p.emergencia_parentesco || '')}">
+      </div>
+      <div class="field full">
+        <label>Teléfono de emergencia</label>
+        <input type="tel" id="pf-em-tel" value="${esc(p.emergencia_telefono || '')}">
+      </div>
+    </div>
+
+    <h3>🩺 Datos clínicos básicos</h3>
+    <div class="form-grid">
+      <div class="field">
+        <label>Tipo de sangre</label>
+        <select id="pf-sangre">${selListas('tipo_sangre', p.tipo_sangre)}</select>
+      </div>
+      <div class="field">
+        <label>Peso (kg)</label>
+        <input type="number" step="0.1" id="pf-peso" value="${p.peso_kg || ''}" onchange="actualizarIMC()">
+      </div>
+      <div class="field">
+        <label>Talla (cm)</label>
+        <input type="number" step="0.1" id="pf-talla" value="${p.talla_cm || ''}" onchange="actualizarIMC()">
+      </div>
+      <div class="field">
+        <label>IMC (calculado)</label>
+        <input type="text" id="pf-imc" value="${p.imc || ''}" readonly style="background:#f8f8f8">
+      </div>
+      <div class="field">
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;margin-top:18px">
+          <input type="checkbox" id="pf-diab"${p.es_diabetico ? ' checked' : ''} onchange="toggleDiabetes()">
+          <span>🩸 Es diabético</span>
+        </label>
+      </div>
+      <div class="field">
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;margin-top:18px">
+          <input type="checkbox" id="pf-hta"${p.es_hipertenso ? ' checked' : ''}>
+          <span>📈 Hipertenso</span>
+        </label>
+      </div>
+      <div class="field">
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;margin-top:18px">
+          <input type="checkbox" id="pf-fuma"${p.fuma ? ' checked' : ''}>
+          <span>🚬 Fuma</span>
+        </label>
+      </div>
+      <div class="field">
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;margin-top:18px">
+          <input type="checkbox" id="pf-alc"${p.consume_alcohol ? ' checked' : ''}>
+          <span>🍷 Consume alcohol</span>
+        </label>
+      </div>
+    </div>
+
+    <div id="pf-diab-fields" style="display:${p.es_diabetico ? 'block' : 'none'}">
+      <h3>🩸 Información de diabetes</h3>
+      <div class="form-grid">
+        <div class="field">
+          <label>Tipo de diabetes</label>
+          <select id="pf-tdiab">${selListas('tipo_diabetes', p.tipo_diabetes)}</select>
+        </div>
+        <div class="field">
+          <label>Años con diabetes</label>
+          <input type="number" id="pf-adiab" value="${p.anos_con_diabetes || ''}">
+        </div>
+        <div class="field">
+          <label>HbA1c última (%)</label>
+          <input type="number" step="0.1" id="pf-hba1c" value="${p.hba1c_ultima || ''}">
+        </div>
+        <div class="field">
+          <label>Fecha HbA1c</label>
+          <input type="date" id="pf-hba1cf" value="${p.hba1c_fecha || ''}">
+        </div>
+        <div class="field">
+          <label>Riesgo podiátrico (IWGDF)</label>
+          <select id="pf-riesgo">
+            <option value="0"${p.riesgo_podiatrico === 0 ? ' selected' : ''}>0 - Muy bajo (sin pérdida sensibilidad)</option>
+            <option value="1"${p.riesgo_podiatrico === 1 ? ' selected' : ''}>1 - Bajo (con pérdida sensibilidad)</option>
+            <option value="2"${p.riesgo_podiatrico === 2 ? ' selected' : ''}>2 - Moderado (deformidad/EAP)</option>
+            <option value="3"${p.riesgo_podiatrico === 3 ? ' selected' : ''}>3 - Alto (úlcera/amputación previa)</option>
+          </select>
+        </div>
+        <div class="field full">
+          <label>Observación de riesgo</label>
+          <input type="text" id="pf-riesgo-obs" value="${esc(p.riesgo_observacion || '')}">
+        </div>
+      </div>
+    </div>
+
+    <h3>📝 Antecedentes y notas</h3>
+    <div class="form-grid">
+      <div class="field full">
+        <label>Antecedentes personales patológicos</label>
+        <textarea id="pf-antec" rows="2">${esc(p.antecedentes || '')}</textarea>
+      </div>
+      <div class="field full">
+        <label>Antecedentes familiares</label>
+        <textarea id="pf-antec-fam" rows="2">${esc(p.antecedentes_familiares || '')}</textarea>
+      </div>
+      <div class="field full">
+        <label>Notas</label>
+        <textarea id="pf-notas" rows="2">${esc(p.notas || '')}</textarea>
+      </div>
+      <div class="field">
+        <label>Estado</label>
+        <select id="pf-estado">
+          <option value="activo"${(p.estado || 'activo') === 'activo' ? ' selected' : ''}>Activo</option>
+          <option value="inactivo"${p.estado === 'inactivo' ? ' selected' : ''}>Inactivo</option>
+          <option value="archivado"${p.estado === 'archivado' ? ' selected' : ''}>Archivado</option>
+          <option value="fallecido"${p.estado === 'fallecido' ? ' selected' : ''}>Fallecido</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button class="btn-ghost" onclick="closeM('modal-paciente')">Cancelar</button>
+      <button class="btn-primary" onclick="savePaciente('${id || ''}')">💾 Guardar</button>
+    </div>
+  `;
+  openM('modal-paciente');
+}
+
+function toggleDiabetes() {
+  document.getElementById('pf-diab-fields').style.display = chkv('pf-diab') ? 'block' : 'none';
+}
+function actualizarEdad() {
+  // (visualización opcional, edad se calcula en backend al guardar)
+}
+function actualizarIMC() {
+  const peso = numv('pf-peso'), talla = numv('pf-talla');
+  const imc = calcIMC(peso, talla);
+  document.getElementById('pf-imc').value = imc !== null ? imc.toFixed(2) : '';
+}
+
+async function savePaciente(id) {
+  const nombres = v('pf-nombres'), apellidos = v('pf-apellidos');
+  if (!nombres || !apellidos) return toast('Nombres y apellidos son obligatorios.', true);
+
+  const fnac = v('pf-fnac') || null;
+  const peso = numv('pf-peso');
+  const talla = numv('pf-talla');
+
+  const payload = {
+    numero_expediente: v('pf-exp') || null,
+    identidad: v('pf-iden') || null,
+    nombres, apellidos,
+    fecha_nacimiento: fnac,
+    edad: calcEdad(fnac),
+    genero: v('pf-genero') || null,
+    estado_civil: v('pf-civil') || null,
+    ocupacion: v('pf-ocup') || null,
+    telefono_principal: v('pf-tel') || null,
+    telefono_whatsapp: v('pf-wa') || null,
+    email: v('pf-email') || null,
+    direccion: v('pf-direccion') || null,
+    departamento: v('pf-depto') || null,
+    municipio: v('pf-municipio') || null,
+    emergencia_nombre: v('pf-em-nom') || null,
+    emergencia_parentesco: v('pf-em-par') || null,
+    emergencia_telefono: v('pf-em-tel') || null,
+    tipo_sangre: v('pf-sangre') || null,
+    peso_kg: peso,
+    talla_cm: talla,
+    imc: calcIMC(peso, talla),
+    es_diabetico: chkv('pf-diab'),
+    es_hipertenso: chkv('pf-hta'),
+    fuma: chkv('pf-fuma'),
+    consume_alcohol: chkv('pf-alc'),
+    tipo_diabetes: chkv('pf-diab') ? (v('pf-tdiab') || null) : null,
+    anos_con_diabetes: chkv('pf-diab') ? (intv('pf-adiab') || null) : null,
+    hba1c_ultima: chkv('pf-diab') ? (numv('pf-hba1c') || null) : null,
+    hba1c_fecha: chkv('pf-diab') ? (v('pf-hba1cf') || null) : null,
+    riesgo_podiatrico: chkv('pf-diab') ? (intv('pf-riesgo') || 0) : 0,
+    riesgo_observacion: v('pf-riesgo-obs') || null,
+    antecedentes: v('pf-antec') || null,
+    antecedentes_familiares: v('pf-antec-fam') || null,
+    notas: v('pf-notas') || null,
+    estado: v('pf-estado') || 'activo',
+    updated_at: new Date().toISOString()
+  };
+
+  if (!id) payload.creado_por = app.user.id;
+
+  const { data, error } = id
+    ? await sb.from('paciente').update(payload).eq('id', id).select().single()
+    : await sb.from('paciente').insert(payload).select().single();
+
+  if (error) return toast('Error: ' + error.message, true);
+  closeM('modal-paciente');
+  toast(id ? 'Paciente actualizado.' : 'Paciente creado.');
+
+  if (data && data.id) {
+    nav('paciente_detalle', { pacienteId: data.id });
+  } else {
+    render();
+  }
+}
+
+
+// ════════════════════════════════════════════════════════════════════════════
+// MÓDULO · DETALLE DEL PACIENTE (Expediente clínico)
+// ════════════════════════════════════════════════════════════════════════════
+
+let _pacTab = 'resumen';
+
+async function renderPacienteDetalle() {
+  if (!app.pacienteId) return nav('pacientes');
+
+  const { data: p } = await sb.from('paciente').select('*').eq('id', app.pacienteId).single();
+  if (!p) { toast('Paciente no encontrado.', true); return nav('pacientes'); }
+
+  window._pacActual = p;
+
+  document.getElementById('topbar-actions').innerHTML = `
+    <button class="btn-ghost" onclick="nav('pacientes')">← Pacientes</button>
+    <button class="btn-ghost" onclick="exportPacientePDF('${p.id}')">⬇ PDF</button>
+    <button class="btn-primary" onclick="openPacienteForm('${p.id}')">✏️ Editar paciente</button>`;
+
+  // Cargar alergias para mostrar en strip
+  const { data: alergias } = await sb.from('paciente_alergia').select('agente,severidad').eq('paciente_id', p.id);
+
+  document.getElementById('main-content').innerHTML = `
+    <div class="patient-strip">
+      <div class="info">
+        <h3>${esc(p.apellidos)}, ${esc(p.nombres)}</h3>
+        <p>${esc(p.numero_expediente || '—')} · ${p.edad !== null ? p.edad + ' años' : 'Edad N/D'} · ${esc(p.genero || '—')} ${p.identidad ? '· ID: ' + esc(p.identidad) : ''}</p>
+      </div>
+      <div class="alerts">
+        ${p.es_diabetico ? `<span class="alert-chip danger">🩸 ${esc(p.tipo_diabetes || 'Diabético')}</span>` : ''}
+        ${p.es_diabetico && p.riesgo_podiatrico >= 2 ? `<span class="alert-chip danger">🦶 Riesgo R${p.riesgo_podiatrico}</span>` : ''}
+        ${p.es_hipertenso ? `<span class="alert-chip warn">📈 HTA</span>` : ''}
+        ${p.tipo_sangre ? `<span class="alert-chip info">🩸 ${esc(p.tipo_sangre)}</span>` : ''}
+        ${(alergias || []).length ? `<span class="alert-chip danger">⚠️ ${alergias.length} alergia(s)</span>` : ''}
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab" data-tab="resumen" onclick="switchPacTab('resumen')">📋 Resumen</button>
+      <button class="tab" data-tab="consultas" onclick="switchPacTab('consultas')">🩺 Consultas</button>
+      <button class="tab" data-tab="lesiones" onclick="switchPacTab('lesiones')">🦶 Pie / Lesiones</button>
+      <button class="tab" data-tab="evaluaciones" onclick="switchPacTab('evaluaciones')">👁 Eval. podiátricas</button>
+      <button class="tab" data-tab="medicamentos" onclick="switchPacTab('medicamentos')">💊 Medicamentos</button>
+      <button class="tab" data-tab="alergias" onclick="switchPacTab('alergias')">⚠️ Alergias</button>
+      <button class="tab" data-tab="laboratorio" onclick="switchPacTab('laboratorio')">🧪 Laboratorio</button>
+      <button class="tab" data-tab="signos" onclick="switchPacTab('signos')">📊 Signos vitales</button>
+      <button class="tab" data-tab="whatsapp" onclick="switchPacTab('whatsapp')">💬 WhatsApp</button>
+    </div>
+
+    <div id="pac-tab-content"></div>
+  `;
+
+  switchPacTab(_pacTab);
+}
+
+function switchPacTab(tab) {
+  _pacTab = tab;
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+
+  const fns = {
+    resumen: renderTabResumen,
+    consultas: renderTabConsultas,
+    lesiones: renderTabLesiones,
+    evaluaciones: renderTabEvaluaciones,
+    medicamentos: renderTabMedicamentos,
+    alergias: renderTabAlergias,
+    laboratorio: renderTabLaboratorio,
+    signos: renderTabSignos,
+    whatsapp: renderTabWhatsApp
+  };
+  document.getElementById('pac-tab-content').innerHTML = '<div class="loading-state"><span class="spinner"></span></div>';
+  if (fns[tab]) fns[tab]();
+}
+
+// ── TAB: RESUMEN ──
+async function renderTabResumen() {
+  const p = window._pacActual;
+  const pid = p.id;
+
+  const [
+    { count: nConsultas },
+    { count: nLesionesAct },
+    { data: ultConsulta },
+    { data: medsActivas },
+    { data: ultLab }
+  ] = await Promise.all([
+    sb.from('consulta').select('*', { count: 'exact', head: true }).eq('paciente_id', pid),
+    sb.from('lesion_pie').select('*', { count: 'exact', head: true }).eq('paciente_id', pid).in('estado_lesion', ['activa', 'en_tratamiento', 'empeorada']),
+    sb.from('consulta').select('*').eq('paciente_id', pid).order('fecha', { ascending: false }).limit(1),
+    sb.from('paciente_medicamento').select('medicamento,dosis,frecuencia').eq('paciente_id', pid).eq('estado', 'activo'),
+    sb.from('paciente_laboratorio').select('*').eq('paciente_id', pid).order('fecha_muestra', { ascending: false }).limit(1)
+  ]);
+
+  document.getElementById('pac-tab-content').innerHTML = `
+    <div class="metric-grid">
+      <div class="metric-card"><div class="lbl">Consultas totales</div><div class="val">${nConsultas || 0}</div></div>
+      <div class="metric-card"><div class="lbl">Lesiones activas</div><div class="val" style="color:${nLesionesAct ? 'var(--ad)' : 'var(--gd)'}">${nLesionesAct || 0}</div></div>
+      <div class="metric-card"><div class="lbl">Medicamentos activos</div><div class="val">${(medsActivas || []).length}</div></div>
+      <div class="metric-card"><div class="lbl">HbA1c última</div><div class="val">${p.hba1c_ultima ? p.hba1c_ultima + '%' : '—'}</div><div class="sub">${p.hba1c_fecha ? fmtDate(p.hba1c_fecha) : ''}</div></div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+      <div class="card">
+        <div class="card-title">📞 Contacto</div>
+        <div style="font-size:13px;line-height:1.8">
+          <div><strong>Teléfono:</strong> ${esc(p.telefono_principal || '—')}</div>
+          <div><strong>WhatsApp:</strong> ${esc(p.telefono_whatsapp || '—')}</div>
+          <div><strong>Email:</strong> ${esc(p.email || '—')}</div>
+          <div><strong>Dirección:</strong> ${esc(p.direccion || '—')}</div>
+          <div><strong>Ubicación:</strong> ${esc(p.municipio || '')}, ${esc(p.departamento || '—')}</div>
+          ${p.emergencia_nombre ? `<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border)"><strong>🚨 Emergencia:</strong> ${esc(p.emergencia_nombre)} (${esc(p.emergencia_parentesco || '')})<br><span style="color:var(--muted)">${esc(p.emergencia_telefono || '')}</span></div>` : ''}
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🩺 Datos clínicos</div>
+        <div style="font-size:13px;line-height:1.8">
+          <div><strong>Tipo de sangre:</strong> ${esc(p.tipo_sangre || '—')}</div>
+          <div><strong>Peso:</strong> ${p.peso_kg ? p.peso_kg + ' kg' : '—'} · <strong>Talla:</strong> ${p.talla_cm ? p.talla_cm + ' cm' : '—'}</div>
+          <div><strong>IMC:</strong> ${p.imc ? p.imc + ' (' + clasifIMC(p.imc) + ')' : '—'}</div>
+          ${p.es_diabetico ? `<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);background:var(--rl);padding:8px;border-radius:4px;color:var(--rd)"><strong>🩸 Diabetes ${esc(p.tipo_diabetes || '')}</strong> · ${p.anos_con_diabetes || '?'} años · Riesgo IWGDF: <strong>R${p.riesgo_podiatrico}</strong>${p.riesgo_observacion ? '<br><span style="font-size:12px">' + esc(p.riesgo_observacion) + '</span>' : ''}</div>` : ''}
+          ${p.es_hipertenso ? '<div style="color:var(--ad)">📈 Hipertenso</div>' : ''}
+          ${p.fuma ? '<div style="color:var(--muted)">🚬 Fumador</div>' : ''}
+          ${p.consume_alcohol ? '<div style="color:var(--muted)">🍷 Consume alcohol</div>' : ''}
+        </div>
+      </div>
+    </div>
+
+    ${ultConsulta && ultConsulta[0] ? `<div class="card">
+      <div class="card-title">🩺 Última consulta · ${fmtDate(ultConsulta[0].fecha)}</div>
+      <div style="font-size:13px;line-height:1.6">
+        <div><strong>Motivo:</strong> ${esc(ultConsulta[0].motivo_consulta || '—')}</div>
+        <div><strong>Diagnóstico:</strong> ${esc(ultConsulta[0].diagnostico_principal || '—')}</div>
+        ${ultConsulta[0].plan_tratamiento ? `<div><strong>Plan:</strong> ${esc(ultConsulta[0].plan_tratamiento)}</div>` : ''}
+        <button class="btn-ghost" style="margin-top:10px" onclick="switchPacTab('consultas')">→ Ver todas las consultas</button>
+      </div>
+    </div>` : ''}
+
+    ${(medsActivas || []).length ? `<div class="card">
+      <div class="card-title">💊 Medicamentos activos</div>
+      <div style="font-size:13px">
+        ${medsActivas.map(m => `<div style="padding:6px 0;border-bottom:1px dashed var(--border)">
+          <strong>${esc(m.medicamento)}</strong> · ${esc(m.dosis || '')} · ${esc(m.frecuencia || '')}
+        </div>`).join('')}
+      </div>
+    </div>` : ''}
+
+    ${p.antecedentes ? `<div class="card">
+      <div class="card-title">📝 Antecedentes</div>
+      <p style="font-size:13px;color:var(--text);white-space:pre-wrap">${esc(p.antecedentes)}</p>
+    </div>` : ''}
+
+    ${p.notas ? `<div class="card">
+      <div class="card-title">📌 Notas</div>
+      <p style="font-size:13px;color:var(--text);white-space:pre-wrap">${esc(p.notas)}</p>
+    </div>` : ''}
+  `;
+}
+
+function clasifIMC(imc) {
+  const x = Number(imc);
+  if (x < 18.5) return 'Bajo peso';
+  if (x < 25) return 'Normal';
+  if (x < 30) return 'Sobrepeso';
+  if (x < 35) return 'Obesidad I';
+  if (x < 40) return 'Obesidad II';
+  return 'Obesidad III';
+}
+
+// ── TAB: CONSULTAS ──
+async function renderTabConsultas() {
+  const pid = window._pacActual.id;
+  const { data: consultas } = await sb.from('consulta')
+    .select('*,profiles!consulta_doctor_id_fkey(full_name)')
+    .eq('paciente_id', pid).order('fecha', { ascending: false });
+
+  document.getElementById('pac-tab-content').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+      <h3 style="font-size:14px;color:var(--muted)">Historial de consultas</h3>
+      <button class="btn-primary" onclick="openConsultaForm()">+ Nueva consulta</button>
+    </div>
+    ${(consultas || []).length ? `<div class="table-wrap">
+      <table>
+        <thead><tr><th>Fecha</th><th>Motivo</th><th>Diagnóstico</th><th>Doctor</th><th></th></tr></thead>
+        <tbody>${consultas.map(c => `<tr>
+          <td><strong>${fmtDate(c.fecha)}</strong><div style="font-size:11px;color:var(--muted)">${fmtTime(c.hora || '')}</div></td>
+          <td style="font-size:13px"><strong>${esc(c.motivo_consulta || '—')}</strong>${c.tipo_consulta ? '<br><span style="font-size:11px;color:var(--muted)">' + esc(c.tipo_consulta) + '</span>' : ''}</td>
+          <td style="font-size:13px">${esc(c.diagnostico_principal || '—')}</td>
+          <td style="font-size:12px;color:var(--muted)">${esc(c.profiles?.full_name || '—')}</td>
+          <td class="action-row">
+            <button class="icon-btn" onclick="openConsultaForm('${c.id}')" title="Ver / Editar">✏️</button>
+            ${isAdmin() ? `<button class="icon-btn del" onclick="confirmDelete('consulta','${c.id}','renderPacienteDetalle')" title="Eliminar">🗑</button>` : ''}
+          </td>
+        </tr>`).join('')}</tbody>
+      </table>
+    </div>` : '<div class="empty">Sin consultas registradas. Crea la primera con el botón "+ Nueva consulta".</div>'}
+  `;
+}
+
+// ── TAB: LESIONES (con visualización de pie) ──
+async function renderTabLesiones() {
+  const pid = window._pacActual.id;
+  const { data: lesiones } = await sb.from('lesion_pie')
+    .select('*').eq('paciente_id', pid).order('fecha_registro', { ascending: false });
+
+  // Agrupar por estado
+  const activas = (lesiones || []).filter(l => ['activa', 'en_tratamiento', 'empeorada'].includes(l.estado_lesion));
+  const cicatrizadas = (lesiones || []).filter(l => l.estado_lesion === 'cicatrizada');
+
+  document.getElementById('pac-tab-content').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+      <h3 style="font-size:14px;color:var(--muted)">Lesiones del pie</h3>
+      <button class="btn-primary" onclick="openLesionForm()">+ Nueva lesión</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🦶 Mapa anatómico — lesiones activas</div>
+      <div style="display:flex;justify-content:center;gap:40px;flex-wrap:wrap">
+        ${dibujarPie('izquierdo', activas)}
+        ${dibujarPie('derecho', activas)}
+      </div>
+      <div style="text-align:center;margin-top:12px;font-size:11px;color:var(--muted)">
+        <span style="display:inline-block;width:12px;height:12px;background:var(--al);border:1px solid var(--ad);vertical-align:middle;margin-right:4px"></span> Lesión leve/moderada
+        <span style="margin-left:14px;display:inline-block;width:12px;height:12px;background:var(--rl);border:1px solid var(--rd);vertical-align:middle;margin-right:4px"></span> Lesión severa (Wagner ≥3)
+      </div>
+    </div>
+
+    <h4 style="font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:14px 0 8px">Lesiones activas (${activas.length})</h4>
+    ${activas.length ? renderLesionesTabla(activas) : '<div class="empty">Sin lesiones activas.</div>'}
+
+    ${cicatrizadas.length ? `<h4 style="font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:18px 0 8px">Lesiones cicatrizadas / cerradas (${cicatrizadas.length})</h4>${renderLesionesTabla(cicatrizadas)}` : ''}
+  `;
+}
+
+function renderLesionesTabla(lesiones) {
+  return `<div class="table-wrap">
+    <table>
+      <thead><tr>
+        <th>Fecha</th><th>Pie</th><th>Ubicación</th><th>Tipo</th>
+        <th>Wagner</th><th>Texas</th><th>Tamaño</th><th>Estado</th><th></th>
+      </tr></thead>
+      <tbody>${lesiones.map(l => `<tr>
+        <td style="font-size:12px">${fmtDate(l.fecha_registro)}</td>
+        <td><strong>${l.pie === 'derecho' ? '🦶 Der.' : '🦶 Izq.'}</strong></td>
+        <td style="font-size:12px">${l.dedo > 0 ? `Dedo ${l.dedo}` : ''} ${esc(l.zona)}</td>
+        <td style="font-size:12px">${esc(l.tipo_lesion || '—')}</td>
+        <td style="text-align:center"><span class="badge ${l.wagner_grado >= 3 ? 'cancelada' : l.wagner_grado >= 1 ? 'en_consulta' : 'completado'}">W${l.wagner_grado ?? '—'}</span></td>
+        <td style="text-align:center;font-size:12px">${l.texas_grado !== null ? l.texas_grado + (l.texas_estadio || '') : '—'}</td>
+        <td style="font-size:11px;color:var(--muted)">${l.tamaño_cm_largo && l.tamaño_cm_ancho ? `${l.tamaño_cm_largo}×${l.tamaño_cm_ancho} cm` : '—'}</td>
+        <td><span class="badge ${l.estado_lesion}">${esc(l.estado_lesion)}</span></td>
+        <td class="action-row">
+          <button class="icon-btn" onclick="openLesionForm('${l.id}')" title="Editar">✏️</button>
+          ${isAdmin() ? `<button class="icon-btn del" onclick="confirmDelete('lesion_pie','${l.id}','renderPacienteDetalle')" title="Eliminar">🗑</button>` : ''}
+        </td>
+      </tr>`).join('')}</tbody>
+    </table>
+  </div>`;
+}
+
+function dibujarPie(lado, lesiones) {
+  // Mapa simplificado del pie con zonas clickeables
+  const lesionesPie = lesiones.filter(l => l.pie === lado);
+  const tieneLesion = (zona) => lesionesPie.some(l => l.zona === zona);
+  const esSevera = (zona) => lesionesPie.some(l => l.zona === zona && l.wagner_grado >= 3);
+  const tieneDedo = (n) => lesionesPie.some(l => l.dedo === n);
+  const dedoSevero = (n) => lesionesPie.some(l => l.dedo === n && l.wagner_grado >= 3);
+
+  const zonaClass = (zona) => esSevera(zona) ? 'zone severe' : tieneLesion(zona) ? 'zone has-lesion' : 'zone';
+  const dedoClass = (n) => dedoSevero(n) ? 'zone severe' : tieneDedo(n) ? 'zone has-lesion' : 'zone';
+
+  // Pie izquierdo: dedos a la derecha (vista plantar). Pie derecho: dedos a la izquierda
+  const flip = lado === 'derecho' ? 'transform="scale(-1,1) translate(-180,0)"' : '';
+
+  return `<div style="text-align:center">
+    <div style="font-size:13px;font-weight:600;color:var(--pd);margin-bottom:8px">Pie ${lado === 'derecho' ? 'derecho' : 'izquierdo'}</div>
+    <svg class="foot-svg" width="180" height="280" viewBox="0 0 180 280">
+      <g ${flip}>
+        <!-- Talón -->
+        <ellipse class="${zonaClass('Talón')}" cx="90" cy="240" rx="55" ry="35" />
+        <text class="label" x="90" y="245" text-anchor="middle">Talón</text>
+
+        <!-- Planta media -->
+        <path class="${zonaClass('Planta')}" d="M 35,100 Q 30,170 50,210 L 130,210 Q 150,170 145,100 Z" />
+        <text class="label" x="90" y="160" text-anchor="middle">Planta</text>
+
+        <!-- Cabezas metatarsianas -->
+        <circle class="${zonaClass('Cabeza 1° MTT')}" cx="135" cy="100" r="10" />
+        <circle class="${zonaClass('Cabeza 2° MTT')}" cx="120" cy="92" r="9" />
+        <circle class="${zonaClass('Cabeza 3° MTT')}" cx="100" cy="90" r="9" />
+        <circle class="${zonaClass('Cabeza 4° MTT')}" cx="80" cy="92" r="9" />
+        <circle class="${zonaClass('Cabeza 5° MTT')}" cx="62" cy="100" r="10" />
+
+        <!-- Dedos (1=hallux, 5=meñique) -->
+        <ellipse class="${dedoClass(1)}" cx="140" cy="60" rx="14" ry="22" />
+        <text class="label" x="140" y="64" text-anchor="middle" style="font-weight:700">1</text>
+
+        <ellipse class="${dedoClass(2)}" cx="118" cy="48" rx="11" ry="20" />
+        <text class="label" x="118" y="52" text-anchor="middle">2</text>
+
+        <ellipse class="${dedoClass(3)}" cx="98" cy="42" rx="10" ry="20" />
+        <text class="label" x="98" y="46" text-anchor="middle">3</text>
+
+        <ellipse class="${dedoClass(4)}" cx="78" cy="48" rx="10" ry="18" />
+        <text class="label" x="78" y="52" text-anchor="middle">4</text>
+
+        <ellipse class="${dedoClass(5)}" cx="58" cy="58" rx="9" ry="14" />
+        <text class="label" x="58" y="62" text-anchor="middle">5</text>
+      </g>
+    </svg>
+    <div style="font-size:11px;color:var(--muted);margin-top:4px">${lesionesPie.length} lesión(es) registrada(s)</div>
+  </div>`;
+}
+
+// ── TAB: EVALUACIONES PODIÁTRICAS ──
+async function renderTabEvaluaciones() {
+  const pid = window._pacActual.id;
+  const { data: evals } = await sb.from('evaluacion_podiatrica')
+    .select('*,profiles!evaluacion_podiatrica_doctor_id_fkey(full_name)')
+    .eq('paciente_id', pid).order('fecha', { ascending: false });
+
+  document.getElementById('pac-tab-content').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+      <h3 style="font-size:14px;color:var(--muted)">Evaluaciones podiátricas integrales</h3>
+      <button class="btn-primary" onclick="openEvalPodForm()">+ Nueva evaluación</button>
+    </div>
+    ${(evals || []).length ? `<div class="table-wrap">
+      <table>
+        <thead><tr><th>Fecha</th><th>Riesgo IWGDF</th><th>ITB D/I</th><th>Monofilamento</th><th>Doctor</th><th></th></tr></thead>
+        <tbody>${evals.map(e => `<tr>
+          <td><strong>${fmtDate(e.fecha)}</strong></td>
+          <td style="text-align:center"><span class="badge ${e.riesgo_iwgdf >= 2 ? 'cancelada' : e.riesgo_iwgdf === 1 ? 'en_consulta' : 'completado'}">R${e.riesgo_iwgdf ?? '—'}</span><div style="font-size:11px;color:var(--muted)">${esc(e.frecuencia_control || '')}</div></td>
+          <td style="font-size:12px">${e.itb_derecho || '—'} / ${e.itb_izquierdo || '—'}</td>
+          <td style="font-size:12px">${esc(e.monofilamento_10g || '—')}</td>
+          <td style="font-size:12px;color:var(--muted)">${esc(e.profiles?.full_name || '—')}</td>
+          <td class="action-row">
+            <button class="icon-btn" onclick="openEvalPodForm('${e.id}')" title="Ver / Editar">✏️</button>
+            ${isAdmin() ? `<button class="icon-btn del" onclick="confirmDelete('evaluacion_podiatrica','${e.id}','renderPacienteDetalle')" title="Eliminar">🗑</button>` : ''}
+          </td>
+        </tr>`).join('')}</tbody>
+      </table>
+    </div>` : '<div class="empty">Sin evaluaciones podiátricas. Crea la primera para registrar riesgo IWGDF, hallazgos vasculares y neurológicos.</div>'}
+  `;
+}
+
+// ── TAB: MEDICAMENTOS ──
+async function renderTabMedicamentos() {
+  const pid = window._pacActual.id;
+  const { data: meds } = await sb.from('paciente_medicamento')
+    .select('*').eq('paciente_id', pid).order('fecha_inicio', { ascending: false });
+
+  const activos = (meds || []).filter(m => m.estado === 'activo');
+  const otros = (meds || []).filter(m => m.estado !== 'activo');
+
+  document.getElementById('pac-tab-content').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+      <h3 style="font-size:14px;color:var(--muted)">Medicación crónica</h3>
+      <button class="btn-primary" onclick="openMedicamentoForm()">+ Agregar medicamento</button>
+    </div>
+    <h4 style="font-size:12px;color:var(--gd);margin-bottom:8px">✓ Activos (${activos.length})</h4>
+    ${activos.length ? renderMedTable(activos) : '<div class="empty" style="padding:20px;margin-bottom:16px">Sin medicamentos activos.</div>'}
+    ${otros.length ? `<h4 style="font-size:12px;color:var(--muted);margin:18px 0 8px">Históricos (${otros.length})</h4>${renderMedTable(otros)}` : ''}
+  `;
+}
+
+function renderMedTable(meds) {
+  return `<div class="table-wrap">
+    <table>
+      <thead><tr><th>Medicamento</th><th>Dosis / Frecuencia</th><th>Indicación</th><th>Inicio</th><th>Estado</th><th></th></tr></thead>
+      <tbody>${meds.map(m => `<tr>
+        <td><strong>${esc(m.medicamento)}</strong>${m.presentacion ? '<div style="font-size:11px;color:var(--muted)">' + esc(m.presentacion) + '</div>' : ''}</td>
+        <td style="font-size:12px">${esc(m.dosis || '—')} · ${esc(m.frecuencia || '—')}<div style="font-size:11px;color:var(--muted)">${esc(m.via || '')}</div></td>
+        <td style="font-size:12px">${esc(m.indicacion || '—')}</td>
+        <td style="font-size:12px">${fmtDate(m.fecha_inicio)}</td>
+        <td><span class="badge ${m.estado === 'activo' ? 'completado' : 'inactivo'}">${esc(m.estado)}</span></td>
+        <td class="action-row">
+          <button class="icon-btn" onclick="openMedicamentoForm('${m.id}')" title="Editar">✏️</button>
+          ${isAdmin() ? `<button class="icon-btn del" onclick="confirmDelete('paciente_medicamento','${m.id}','renderPacienteDetalle')" title="Eliminar">🗑</button>` : ''}
+        </td>
+      </tr>`).join('')}</tbody>
+    </table>
+  </div>`;
+}
+
+// ── TAB: ALERGIAS ──
+async function renderTabAlergias() {
+  const pid = window._pacActual.id;
+  const { data: alergias } = await sb.from('paciente_alergia').select('*').eq('paciente_id', pid).order('fecha_registro', { ascending: false });
+
+  document.getElementById('pac-tab-content').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+      <h3 style="font-size:14px;color:var(--muted)">Alergias registradas</h3>
+      <button class="btn-primary" onclick="openAlergiaForm()">+ Agregar alergia</button>
+    </div>
+    ${(alergias || []).length ? `<div class="table-wrap">
+      <table>
+        <thead><tr><th>Tipo</th><th>Agente</th><th>Reacción</th><th>Severidad</th><th></th></tr></thead>
+        <tbody>${alergias.map(a => `<tr>
+          <td style="font-size:12px">${esc(a.tipo || '—')}</td>
+          <td><strong>${esc(a.agente)}</strong></td>
+          <td style="font-size:12px">${esc(a.reaccion || '—')}</td>
+          <td><span class="badge ${a.severidad === 'Anafiláctica' || a.severidad === 'Severa' ? 'cancelada' : a.severidad === 'Moderada' ? 'en_consulta' : 'completado'}">${esc(a.severidad || '—')}</span></td>
+          <td class="action-row">
+            <button class="icon-btn" onclick="openAlergiaForm('${a.id}')" title="Editar">✏️</button>
+            ${isAdmin() ? `<button class="icon-btn del" onclick="confirmDelete('paciente_alergia','${a.id}','renderPacienteDetalle')" title="Eliminar">🗑</button>` : ''}
+          </td>
+        </tr>`).join('')}</tbody>
+      </table>
+    </div>` : '<div class="empty">Sin alergias registradas.</div>'}
+  `;
+}
+
+// ── TAB: LABORATORIO ──
+async function renderTabLaboratorio() {
+  const pid = window._pacActual.id;
+  const { data: labs } = await sb.from('paciente_laboratorio')
+    .select('*').eq('paciente_id', pid).order('fecha_muestra', { ascending: false });
+
+  document.getElementById('pac-tab-content').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+      <h3 style="font-size:14px;color:var(--muted)">Resultados de laboratorio</h3>
+      <button class="btn-primary" onclick="openLabForm()">+ Nuevo resultado</button>
+    </div>
+    ${(labs || []).length ? `<div class="table-wrap">
+      <table>
+        <thead><tr><th>Fecha</th><th>Examen</th><th>Glucosa</th><th>HbA1c</th><th>Colesterol</th><th>Hemoglobina</th><th></th></tr></thead>
+        <tbody>${labs.map(l => `<tr>
+          <td><strong>${fmtDate(l.fecha_muestra)}</strong></td>
+          <td style="font-size:12px"><strong>${esc(l.tipo_examen)}</strong></td>
+          <td style="font-size:12px">${l.glucosa_ayunas ? l.glucosa_ayunas + ' mg/dL' : '—'}</td>
+          <td style="font-size:12px">${l.hba1c ? '<strong>' + l.hba1c + '%</strong>' : '—'}</td>
+          <td style="font-size:12px">${l.colesterol_total ? l.colesterol_total + ' mg/dL' : '—'}</td>
+          <td style="font-size:12px">${l.hemoglobina ? l.hemoglobina + ' g/dL' : '—'}</td>
+          <td class="action-row">
+            <button class="icon-btn" onclick="openLabForm('${l.id}')" title="Ver / Editar">✏️</button>
+            ${isAdmin() ? `<button class="icon-btn del" onclick="confirmDelete('paciente_laboratorio','${l.id}','renderPacienteDetalle')" title="Eliminar">🗑</button>` : ''}
+          </td>
+        </tr>`).join('')}</tbody>
+      </table>
+    </div>` : '<div class="empty">Sin resultados de laboratorio.</div>'}
+  `;
+}
+
+// ── TAB: SIGNOS VITALES ──
+async function renderTabSignos() {
+  const pid = window._pacActual.id;
+  const { data: signos } = await sb.from('paciente_signos')
+    .select('*,profiles!paciente_signos_tomado_por_fkey(full_name)')
+    .eq('paciente_id', pid).order('fecha', { ascending: false }).limit(50);
+
+  document.getElementById('pac-tab-content').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+      <h3 style="font-size:14px;color:var(--muted)">Signos vitales</h3>
+      <button class="btn-primary" onclick="openSignosForm()">+ Capturar signos</button>
+    </div>
+    ${(signos || []).length ? `<div class="table-wrap">
+      <table>
+        <thead><tr><th>Fecha</th><th>PA</th><th>FC</th><th>Temp</th><th>SatO₂</th><th>Glucosa</th><th>Peso</th><th>Tomado por</th><th></th></tr></thead>
+        <tbody>${signos.map(s => `<tr>
+          <td style="font-size:12px"><strong>${fmtDate(s.fecha)}</strong><br><span style="color:var(--muted)">${new Date(s.fecha).toLocaleTimeString('es-HN', { hour: '2-digit', minute: '2-digit' })}</span></td>
+          <td style="font-size:12px">${s.presion_sistolica && s.presion_diastolica ? '<strong>' + s.presion_sistolica + '/' + s.presion_diastolica + '</strong>' : '—'}</td>
+          <td style="font-size:12px">${s.frecuencia_cardiaca || '—'}</td>
+          <td style="font-size:12px">${s.temperatura ? s.temperatura + '°' : '—'}</td>
+          <td style="font-size:12px">${s.saturacion_o2 ? s.saturacion_o2 + '%' : '—'}</td>
+          <td style="font-size:12px">${s.glucosa_capilar ? '<strong>' + s.glucosa_capilar + '</strong> mg/dL' : '—'}</td>
+          <td style="font-size:12px">${s.peso_kg ? s.peso_kg + ' kg' : '—'}</td>
+          <td style="font-size:11px;color:var(--muted)">${esc(s.profiles?.full_name || '—')}</td>
+          <td class="action-row">
+            ${isAdmin() ? `<button class="icon-btn del" onclick="confirmDelete('paciente_signos','${s.id}','renderPacienteDetalle')" title="Eliminar">🗑</button>` : ''}
+          </td>
+        </tr>`).join('')}</tbody>
+      </table>
+    </div>` : '<div class="empty">Sin signos vitales registrados.</div>'}
+  `;
+}
+
+// ── TAB: WHATSAPP ──
+async function renderTabWhatsApp() {
+  const pid = window._pacActual.id;
+  const { data: msgs } = await sb.from('whatsapp_interaccion')
+    .select('*,profiles!whatsapp_interaccion_respondido_por_fkey(full_name)')
+    .eq('paciente_id', pid).order('fecha', { ascending: false }).limit(50);
+
+  document.getElementById('pac-tab-content').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+      <h3 style="font-size:14px;color:var(--muted)">Interacciones WhatsApp</h3>
+      <button class="btn-primary" onclick="openWhatsAppForm()">+ Registrar interacción</button>
+    </div>
+    ${(msgs || []).length ? `<div class="card" style="padding:8px">
+      ${msgs.map(m => `<div style="padding:10px 12px;border-bottom:1px solid var(--border);display:flex;gap:12px">
+        <div style="font-size:18px">${m.direccion === 'entrante' ? '📥' : '📤'}</div>
+        <div style="flex:1;min-width:0">
+          <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:4px">
+            <span><strong style="color:${m.direccion === 'entrante' ? 'var(--bd)' : 'var(--gd)'}">${m.direccion === 'entrante' ? 'Recibido' : 'Enviado'}</strong> ${m.proposito ? '· ' + esc(m.proposito) : ''}</span>
+            <span>${fmtDateTime(m.fecha)}</span>
+          </div>
+          <div style="font-size:13px;white-space:pre-wrap">${esc(m.contenido || '')}</div>
+          ${m.notas ? `<div style="font-size:11px;color:var(--muted);margin-top:4px;font-style:italic">📝 ${esc(m.notas)}</div>` : ''}
+        </div>
+      </div>`).join('')}
+    </div>` : '<div class="empty">Sin interacciones registradas. Usa este registro para llevar trazabilidad ISO de las comunicaciones.</div>'}
+  `;
+}
+
+
+// ════════════════════════════════════════════════════════════════════════════
+// FORMULARIOS CLÍNICOS
+// ════════════════════════════════════════════════════════════════════════════
+
+// ── CONSULTA ──
+async function openConsultaForm(id = null) {
+  let c = { fecha: todayISO(), tipo_consulta: 'Seguimiento', seguimiento_requerido: true };
+  if (id) {
+    const { data } = await sb.from('consulta').select('*').eq('id', id).single();
+    c = data || c;
+  }
+  const { data: docs } = await sb.from('profiles').select('id,full_name').in('role', ['doctor', 'administrador']).eq('activo', true);
+
+  document.getElementById('modal-consulta-body').innerHTML = `
+    <h2>${id ? '🩺 Editar consulta' : '🩺 Nueva consulta'}</h2>
+
+    <h3>Información general</h3>
+    <div class="form-grid">
+      <div class="field">
+        <label>Fecha *</label>
+        <input type="date" id="cnf-fecha" value="${c.fecha || todayISO()}">
+      </div>
+      <div class="field">
+        <label>Tipo de consulta</label>
+        <select id="cnf-tipo">
+          <option value="Primera vez"${c.tipo_consulta === 'Primera vez' ? ' selected' : ''}>Primera vez</option>
+          <option value="Seguimiento"${(c.tipo_consulta || 'Seguimiento') === 'Seguimiento' ? ' selected' : ''}>Seguimiento</option>
+          <option value="Urgencia"${c.tipo_consulta === 'Urgencia' ? ' selected' : ''}>Urgencia</option>
+          <option value="Curación"${c.tipo_consulta === 'Curación' ? ' selected' : ''}>Curación</option>
+          <option value="Resultado lab"${c.tipo_consulta === 'Resultado lab' ? ' selected' : ''}>Resultado de laboratorio</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Doctor</label>
+        <select id="cnf-doctor">
+          <option value="">—</option>
+          ${(docs || []).map(d => `<option value="${d.id}"${d.id === c.doctor_id ? ' selected' : ''}>${esc(d.full_name)}</option>`).join('')}
+        </select>
+      </div>
+      <div class="field">
+        <label>Duración (min)</label>
+        <input type="number" id="cnf-duracion" value="${c.duracion_min || ''}">
+      </div>
+      <div class="field full">
+        <label>Motivo de consulta</label>
+        <input type="text" id="cnf-motivo" value="${esc(c.motivo_consulta || '')}" placeholder="Ej: Dolor en planta del pie derecho, control de úlcera...">
+      </div>
+    </div>
+
+    <h3>Anamnesis y examen</h3>
+    <div class="form-grid">
+      <div class="field full">
+        <label>Síntomas</label>
+        <textarea id="cnf-sintomas" rows="2">${esc(c.sintomas || '')}</textarea>
+      </div>
+      <div class="field full">
+        <label>Enfermedad actual</label>
+        <textarea id="cnf-enf" rows="2">${esc(c.enfermedad_actual || '')}</textarea>
+      </div>
+      <div class="field full">
+        <label>Exploración física</label>
+        <textarea id="cnf-explor" rows="3">${esc(c.exploracion_general || '')}</textarea>
+      </div>
+    </div>
+
+    <h3>Diagnóstico y plan</h3>
+    <div class="form-grid">
+      <div class="field">
+        <label>Diagnóstico principal *</label>
+        <input type="text" id="cnf-diag" value="${esc(c.diagnostico_principal || '')}" placeholder="Ej: Pie diabético Wagner 2">
+      </div>
+      <div class="field">
+        <label>Código CIE-10</label>
+        <input type="text" id="cnf-cie" value="${esc(c.diagnostico_cie10 || '')}" placeholder="E11.5">
+      </div>
+      <div class="field full">
+        <label>Diagnósticos secundarios</label>
+        <textarea id="cnf-diag-sec" rows="2">${esc(c.diagnosticos_secundarios || '')}</textarea>
+      </div>
+      <div class="field full">
+        <label>Plan terapéutico</label>
+        <textarea id="cnf-plan" rows="3">${esc(c.plan_tratamiento || '')}</textarea>
+      </div>
+      <div class="field full">
+        <label>Recomendaciones al paciente</label>
+        <textarea id="cnf-rec" rows="2">${esc(c.recomendaciones || '')}</textarea>
+      </div>
+    </div>
+
+    <h3>Próxima cita</h3>
+    <div class="form-grid">
+      <div class="field">
+        <label>Fecha próxima cita</label>
+        <input type="date" id="cnf-prox-f" value="${c.proxima_cita_fecha || ''}">
+      </div>
+      <div class="field">
+        <label>Motivo próxima cita</label>
+        <input type="text" id="cnf-prox-m" value="${esc(c.proxima_cita_motivo || '')}">
+      </div>
+      <div class="field full">
+        <label>Observaciones</label>
+        <textarea id="cnf-obs" rows="2">${esc(c.observaciones || '')}</textarea>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button class="btn-ghost" onclick="closeM('modal-consulta')">Cancelar</button>
+      <button class="btn-primary" onclick="saveConsulta('${id || ''}')">💾 Guardar consulta</button>
+    </div>
+  `;
+  openM('modal-consulta');
+}
+
+async function saveConsulta(id) {
+  if (!app.pacienteId) return toast('No hay paciente seleccionado.', true);
+  if (!v('cnf-diag')) return toast('El diagnóstico principal es obligatorio.', true);
+
+  const payload = {
+    paciente_id: app.pacienteId,
+    fecha: v('cnf-fecha'),
+    doctor_id: v('cnf-doctor') || null,
+    tipo_consulta: v('cnf-tipo') || null,
+    duracion_min: intv('cnf-duracion'),
+    motivo_consulta: v('cnf-motivo') || null,
+    sintomas: v('cnf-sintomas') || null,
+    enfermedad_actual: v('cnf-enf') || null,
+    exploracion_general: v('cnf-explor') || null,
+    diagnostico_principal: v('cnf-diag'),
+    diagnostico_cie10: v('cnf-cie') || null,
+    diagnosticos_secundarios: v('cnf-diag-sec') || null,
+    plan_tratamiento: v('cnf-plan') || null,
+    recomendaciones: v('cnf-rec') || null,
+    proxima_cita_fecha: v('cnf-prox-f') || null,
+    proxima_cita_motivo: v('cnf-prox-m') || null,
+    observaciones: v('cnf-obs') || null,
+    updated_at: new Date().toISOString()
+  };
+
+  const { error } = id
+    ? await sb.from('consulta').update(payload).eq('id', id)
+    : await sb.from('consulta').insert(payload);
+
+  if (error) return toast('Error: ' + error.message, true);
+  closeM('modal-consulta');
+  toast(id ? 'Consulta actualizada.' : 'Consulta registrada.');
+  renderPacienteDetalle();
+}
+
+// ── LESIÓN DEL PIE ──
+async function openLesionForm(id = null) {
+  let l = { fecha_registro: todayISO(), pie: 'derecho', dedo: 0, estado_lesion: 'activa' };
+  if (id) {
+    const { data } = await sb.from('lesion_pie').select('*').eq('id', id).single();
+    l = data || l;
+  }
+
+  document.getElementById('modal-lesion-body').innerHTML = `
+    <h2>${id ? '🦶 Editar lesión' : '🦶 Nueva lesión del pie'}</h2>
+
+    <h3>Ubicación</h3>
+    <div class="form-grid">
+      <div class="field">
+        <label>Pie *</label>
+        <select id="lf-pie">
+          <option value="derecho"${l.pie === 'derecho' ? ' selected' : ''}>🦶 Derecho</option>
+          <option value="izquierdo"${l.pie === 'izquierdo' ? ' selected' : ''}>🦶 Izquierdo</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Dedo (0 = no es dedo)</label>
+        <select id="lf-dedo">
+          <option value="0"${l.dedo === 0 ? ' selected' : ''}>0 - No es dedo</option>
+          <option value="1"${l.dedo === 1 ? ' selected' : ''}>1 - Hallux (gordo)</option>
+          <option value="2"${l.dedo === 2 ? ' selected' : ''}>2 - Segundo</option>
+          <option value="3"${l.dedo === 3 ? ' selected' : ''}>3 - Tercero</option>
+          <option value="4"${l.dedo === 4 ? ' selected' : ''}>4 - Cuarto</option>
+          <option value="5"${l.dedo === 5 ? ' selected' : ''}>5 - Meñique</option>
+        </select>
+      </div>
+      <div class="field full">
+        <label>Zona anatómica *</label>
+        <select id="lf-zona">${selListas('zona_pie', l.zona)}</select>
+      </div>
+      <div class="field">
+        <label>Tipo de lesión</label>
+        <select id="lf-tipo">${selListas('tipo_lesion', l.tipo_lesion)}</select>
+      </div>
+      <div class="field">
+        <label>Fecha de registro</label>
+        <input type="date" id="lf-fecha" value="${l.fecha_registro || todayISO()}">
+      </div>
+    </div>
+
+    <h3>Clasificación clínica</h3>
+    <div class="form-grid">
+      <div class="field">
+        <label>Wagner (0-5)</label>
+        <select id="lf-wagner">
+          <option value="">—</option>
+          <option value="0"${l.wagner_grado === 0 ? ' selected' : ''}>0 - Pie de riesgo</option>
+          <option value="1"${l.wagner_grado === 1 ? ' selected' : ''}>1 - Úlcera superficial</option>
+          <option value="2"${l.wagner_grado === 2 ? ' selected' : ''}>2 - Úlcera profunda (sin hueso)</option>
+          <option value="3"${l.wagner_grado === 3 ? ' selected' : ''}>3 - Úlcera profunda c/absceso/osteomielitis</option>
+          <option value="4"${l.wagner_grado === 4 ? ' selected' : ''}>4 - Gangrena localizada</option>
+          <option value="5"${l.wagner_grado === 5 ? ' selected' : ''}>5 - Gangrena extensa</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Texas — Grado (0-3)</label>
+        <select id="lf-tex-g">
+          <option value="">—</option>
+          <option value="0"${l.texas_grado === 0 ? ' selected' : ''}>0 - Pre/post-ulcerativa</option>
+          <option value="1"${l.texas_grado === 1 ? ' selected' : ''}>1 - Superficial</option>
+          <option value="2"${l.texas_grado === 2 ? ' selected' : ''}>2 - Tendón/cápsula</option>
+          <option value="3"${l.texas_grado === 3 ? ' selected' : ''}>3 - Hueso/articulación</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Texas — Estadio (A-D)</label>
+        <select id="lf-tex-e">
+          <option value="">—</option>
+          <option value="A"${l.texas_estadio === 'A' ? ' selected' : ''}>A - Sin infección/isquemia</option>
+          <option value="B"${l.texas_estadio === 'B' ? ' selected' : ''}>B - Con infección</option>
+          <option value="C"${l.texas_estadio === 'C' ? ' selected' : ''}>C - Con isquemia</option>
+          <option value="D"${l.texas_estadio === 'D' ? ' selected' : ''}>D - Infección + isquemia</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>San Elián (0-30, opcional)</label>
+        <input type="number" id="lf-elian" value="${l.san_elian_score || ''}" min="0" max="30">
+      </div>
+    </div>
+
+    <h3>Características</h3>
+    <div class="form-grid">
+      <div class="field">
+        <label>Largo (cm)</label>
+        <input type="number" step="0.1" id="lf-largo" value="${l.tamaño_cm_largo || ''}">
+      </div>
+      <div class="field">
+        <label>Ancho (cm)</label>
+        <input type="number" step="0.1" id="lf-ancho" value="${l.tamaño_cm_ancho || ''}">
+      </div>
+      <div class="field">
+        <label>Profundidad (cm)</label>
+        <input type="number" step="0.1" id="lf-prof" value="${l.profundidad_cm || ''}">
+      </div>
+      <div class="field">
+        <label>Exudado</label>
+        <select id="lf-exud">
+          <option value="">—</option>
+          <option value="ausente"${l.exudado === 'ausente' ? ' selected' : ''}>Ausente</option>
+          <option value="seroso"${l.exudado === 'seroso' ? ' selected' : ''}>Seroso</option>
+          <option value="serohemático"${l.exudado === 'serohemático' ? ' selected' : ''}>Serohemático</option>
+          <option value="purulento"${l.exudado === 'purulento' ? ' selected' : ''}>Purulento</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Bordes</label>
+        <input type="text" id="lf-bord" value="${esc(l.bordes || '')}">
+      </div>
+      <div class="field">
+        <label>Lecho</label>
+        <input type="text" id="lf-lecho" value="${esc(l.lecho || '')}">
+      </div>
+      <div class="field">
+        <label>Piel perilesional</label>
+        <input type="text" id="lf-peri" value="${esc(l.piel_perilesional || '')}">
+      </div>
+      <div class="field">
+        <label>Olor</label>
+        <select id="lf-olor">
+          <option value="">—</option>
+          <option value="ausente"${l.olor === 'ausente' ? ' selected' : ''}>Ausente</option>
+          <option value="leve"${l.olor === 'leve' ? ' selected' : ''}>Leve</option>
+          <option value="fétido"${l.olor === 'fétido' ? ' selected' : ''}>Fétido</option>
+        </select>
+      </div>
+      <div class="field">
+        <label style="display:flex;gap:6px;align-items:center;cursor:pointer;margin-top:18px">
+          <input type="checkbox" id="lf-inf"${l.signos_infeccion ? ' checked' : ''}>
+          <span>⚠️ Signos de infección</span>
+        </label>
+      </div>
+      <div class="field">
+        <label style="display:flex;gap:6px;align-items:center;cursor:pointer;margin-top:18px">
+          <input type="checkbox" id="lf-isq"${l.signos_isquemia ? ' checked' : ''}>
+          <span>🩸 Signos de isquemia</span>
+        </label>
+      </div>
+    </div>
+
+    <h3>Tratamiento y seguimiento</h3>
+    <div class="form-grid">
+      <div class="field full">
+        <label>Descripción de la curación realizada</label>
+        <textarea id="lf-cur" rows="2">${esc(l.curacion_descripcion || '')}</textarea>
+      </div>
+      <div class="field">
+        <label>Material de curación usado</label>
+        <input type="text" id="lf-mat" value="${esc(l.material_curacion || '')}" placeholder="Apósito hidrocoloide, alginato...">
+      </div>
+      <div class="field">
+        <label>Frecuencia de curación</label>
+        <input type="text" id="lf-frec" value="${esc(l.frecuencia_curacion || '')}" placeholder="Cada 2 días, semanal...">
+      </div>
+      <div class="field">
+        <label>Estado de la lesión</label>
+        <select id="lf-estado">
+          <option value="activa"${l.estado_lesion === 'activa' ? ' selected' : ''}>Activa</option>
+          <option value="en_tratamiento"${l.estado_lesion === 'en_tratamiento' ? ' selected' : ''}>En tratamiento</option>
+          <option value="en_mejora"${l.estado_lesion === 'en_mejora' ? ' selected' : ''}>En mejora</option>
+          <option value="cicatrizada"${l.estado_lesion === 'cicatrizada' ? ' selected' : ''}>Cicatrizada</option>
+          <option value="empeorada"${l.estado_lesion === 'empeorada' ? ' selected' : ''}>Empeorada</option>
+          <option value="derivada"${l.estado_lesion === 'derivada' ? ' selected' : ''}>Derivada</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Fecha de cicatrización</label>
+        <input type="date" id="lf-cic" value="${l.fecha_cicatrizacion || ''}">
+      </div>
+      <div class="field full">
+        <label>Notas</label>
+        <textarea id="lf-notas" rows="2">${esc(l.notas || '')}</textarea>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button class="btn-ghost" onclick="closeM('modal-lesion')">Cancelar</button>
+      <button class="btn-primary" onclick="saveLesion('${id || ''}')">💾 Guardar</button>
+    </div>
+  `;
+  openM('modal-lesion');
+}
+
+async function saveLesion(id) {
+  if (!app.pacienteId) return toast('No hay paciente seleccionado.', true);
+  if (!v('lf-zona')) return toast('La zona anatómica es obligatoria.', true);
+
+  const elianScore = intv('lf-elian');
+  let elianGrado = null;
+  if (elianScore !== null) {
+    elianGrado = elianScore <= 10 ? 'leve' : elianScore <= 20 ? 'moderado' : 'grave';
+  }
+
+  const payload = {
+    paciente_id: app.pacienteId,
+    fecha_registro: v('lf-fecha'),
+    pie: v('lf-pie'),
+    dedo: intv('lf-dedo') || 0,
+    zona: v('lf-zona'),
+    tipo_lesion: v('lf-tipo') || null,
+    wagner_grado: intv('lf-wagner'),
+    texas_grado: intv('lf-tex-g'),
+    texas_estadio: v('lf-tex-e') || null,
+    san_elian_score: elianScore,
+    san_elian_grado: elianGrado,
+    tamaño_cm_largo: numv('lf-largo'),
+    tamaño_cm_ancho: numv('lf-ancho'),
+    profundidad_cm: numv('lf-prof'),
+    exudado: v('lf-exud') || null,
+    olor: v('lf-olor') || null,
+    bordes: v('lf-bord') || null,
+    lecho: v('lf-lecho') || null,
+    piel_perilesional: v('lf-peri') || null,
+    signos_infeccion: chkv('lf-inf'),
+    signos_isquemia: chkv('lf-isq'),
+    curacion_descripcion: v('lf-cur') || null,
+    material_curacion: v('lf-mat') || null,
+    frecuencia_curacion: v('lf-frec') || null,
+    estado_lesion: v('lf-estado') || 'activa',
+    fecha_cicatrizacion: v('lf-cic') || null,
+    notas: v('lf-notas') || null,
+    updated_at: new Date().toISOString()
+  };
+
+  const { error } = id
+    ? await sb.from('lesion_pie').update(payload).eq('id', id)
+    : await sb.from('lesion_pie').insert(payload);
+
+  if (error) return toast('Error: ' + error.message, true);
+  closeM('modal-lesion');
+  toast(id ? 'Lesión actualizada.' : 'Lesión registrada.');
+  renderPacienteDetalle();
+}
+
+// ── EVALUACIÓN PODIÁTRICA ──
+async function openEvalPodForm(id = null) {
+  let e = { fecha: todayISO(), riesgo_iwgdf: 0 };
+  if (id) {
+    const { data } = await sb.from('evaluacion_podiatrica').select('*').eq('id', id).single();
+    e = data || e;
+  }
+
+  document.getElementById('modal-evalpod-body').innerHTML = `
+    <h2>${id ? '👁 Editar evaluación podiátrica' : '👁 Nueva evaluación podiátrica integral'}</h2>
+
+    <h3>Información general</h3>
+    <div class="form-grid">
+      <div class="field">
+        <label>Fecha</label>
+        <input type="date" id="ef-fecha" value="${e.fecha || todayISO()}">
+      </div>
+      <div class="field">
+        <label>Riesgo IWGDF (0-3)</label>
+        <select id="ef-riesgo">
+          <option value="0"${e.riesgo_iwgdf === 0 ? ' selected' : ''}>0 - Muy bajo</option>
+          <option value="1"${e.riesgo_iwgdf === 1 ? ' selected' : ''}>1 - Bajo</option>
+          <option value="2"${e.riesgo_iwgdf === 2 ? ' selected' : ''}>2 - Moderado</option>
+          <option value="3"${e.riesgo_iwgdf === 3 ? ' selected' : ''}>3 - Alto</option>
+        </select>
+      </div>
+      <div class="field full">
+        <label>Frecuencia recomendada de control</label>
+        <select id="ef-frec">
+          <option value="">—</option>
+          <option value="Cada 12 meses"${e.frecuencia_control === 'Cada 12 meses' ? ' selected' : ''}>Cada 12 meses (Riesgo 0)</option>
+          <option value="Cada 6 meses"${e.frecuencia_control === 'Cada 6 meses' ? ' selected' : ''}>Cada 6 meses (Riesgo 1)</option>
+          <option value="Cada 3 meses"${e.frecuencia_control === 'Cada 3 meses' ? ' selected' : ''}>Cada 3 meses (Riesgo 2)</option>
+          <option value="Cada 1 mes"${e.frecuencia_control === 'Cada 1 mes' ? ' selected' : ''}>Cada 1 mes (Riesgo 3)</option>
+        </select>
+      </div>
+    </div>
+
+    <h3>🩸 Vascular — Pie derecho</h3>
+    <div class="form-grid">
+      <div class="field">
+        <label>Pulso pedio</label>
+        <select id="ef-pd-pp">${selPulso(e.pd_pulso_pedio)}</select>
+      </div>
+      <div class="field">
+        <label>Pulso tibial posterior</label>
+        <select id="ef-pd-pt">${selPulso(e.pd_pulso_tibial)}</select>
+      </div>
+      <div class="field">
+        <label>Llenado capilar</label>
+        <input type="text" id="ef-pd-llc" value="${esc(e.pd_llenado_capilar || '')}" placeholder="normal / lento (>3s)">
+      </div>
+      <div class="field">
+        <label>Temperatura</label>
+        <input type="text" id="ef-pd-temp" value="${esc(e.pd_temperatura || '')}" placeholder="normal / fría / caliente">
+      </div>
+      <div class="field">
+        <label>Color</label>
+        <input type="text" id="ef-pd-color" value="${esc(e.pd_color || '')}" placeholder="normal / pálido / cianótico">
+      </div>
+      <div class="field">
+        <label style="display:flex;gap:6px;align-items:center;cursor:pointer;margin-top:18px">
+          <input type="checkbox" id="ef-pd-edema"${e.pd_edema ? ' checked' : ''}>
+          <span>Edema</span>
+        </label>
+      </div>
+    </div>
+
+    <h3>🩸 Vascular — Pie izquierdo</h3>
+    <div class="form-grid">
+      <div class="field">
+        <label>Pulso pedio</label>
+        <select id="ef-pi-pp">${selPulso(e.pi_pulso_pedio)}</select>
+      </div>
+      <div class="field">
+        <label>Pulso tibial posterior</label>
+        <select id="ef-pi-pt">${selPulso(e.pi_pulso_tibial)}</select>
+      </div>
+      <div class="field">
+        <label>Llenado capilar</label>
+        <input type="text" id="ef-pi-llc" value="${esc(e.pi_llenado_capilar || '')}">
+      </div>
+      <div class="field">
+        <label>Temperatura</label>
+        <input type="text" id="ef-pi-temp" value="${esc(e.pi_temperatura || '')}">
+      </div>
+      <div class="field">
+        <label>Color</label>
+        <input type="text" id="ef-pi-color" value="${esc(e.pi_color || '')}">
+      </div>
+      <div class="field">
+        <label style="display:flex;gap:6px;align-items:center;cursor:pointer;margin-top:18px">
+          <input type="checkbox" id="ef-pi-edema"${e.pi_edema ? ' checked' : ''}>
+          <span>Edema</span>
+        </label>
+      </div>
+      <div class="field">
+        <label>ITB pie derecho</label>
+        <input type="number" step="0.01" id="ef-itb-d" value="${e.itb_derecho || ''}" placeholder="0.9 - 1.3 normal">
+      </div>
+      <div class="field">
+        <label>ITB pie izquierdo</label>
+        <input type="number" step="0.01" id="ef-itb-i" value="${e.itb_izquierdo || ''}">
+      </div>
+    </div>
+
+    <h3>🧠 Evaluación neurológica</h3>
+    <div class="form-grid">
+      <div class="field">
+        <label>Monofilamento 10g</label>
+        <input type="text" id="ef-mono" value="${esc(e.monofilamento_10g || '')}" placeholder="normal / alterado D / alterado I">
+      </div>
+      <div class="field">
+        <label>Diapasón 128 Hz</label>
+        <input type="text" id="ef-diap" value="${esc(e.diapason_128hz || '')}">
+      </div>
+      <div class="field">
+        <label>Reflejos aquíleos</label>
+        <input type="text" id="ef-refl" value="${esc(e.reflejos_aquileos || '')}">
+      </div>
+      <div class="field">
+        <label>Sensibilidad térmica</label>
+        <input type="text" id="ef-term" value="${esc(e.sensibilidad_termica || '')}">
+      </div>
+      <div class="field">
+        <label>Sensibilidad dolorosa</label>
+        <input type="text" id="ef-dol" value="${esc(e.sensibilidad_dolorosa || '')}">
+      </div>
+    </div>
+
+    <h3>🦶 Piel, uñas y biomecánica</h3>
+    <div class="form-grid">
+      <div class="field">
+        <label>Estado de la piel</label>
+        <input type="text" id="ef-piel" value="${esc(e.piel_general || '')}" placeholder="normal / seca / xerosis / fisuras">
+      </div>
+      <div class="field">
+        <label>Callosidades</label>
+        <input type="text" id="ef-call" value="${esc(e.callosidades || '')}">
+      </div>
+      <div class="field">
+        <label style="display:flex;gap:6px;align-items:center;cursor:pointer;margin-top:18px">
+          <input type="checkbox" id="ef-onicom"${e.onicomicosis ? ' checked' : ''}>
+          <span>Onicomicosis</span>
+        </label>
+      </div>
+      <div class="field">
+        <label style="display:flex;gap:6px;align-items:center;cursor:pointer;margin-top:18px">
+          <input type="checkbox" id="ef-onicocr"${e.onicocriptosis ? ' checked' : ''}>
+          <span>Onicocriptosis</span>
+        </label>
+      </div>
+      <div class="field full">
+        <label>Deformidades</label>
+        <input type="text" id="ef-defo" value="${esc(e.deformidades || '')}" placeholder="hallux valgus, dedos en garra, Charcot...">
+      </div>
+      <div class="field">
+        <label>Alteración de la marcha</label>
+        <input type="text" id="ef-marcha" value="${esc(e.alteracion_marcha || '')}">
+      </div>
+      <div class="field">
+        <label>Uso del calzado</label>
+        <select id="ef-calz">
+          <option value="">—</option>
+          <option value="adecuado"${e.uso_calzado === 'adecuado' ? ' selected' : ''}>Adecuado</option>
+          <option value="inadecuado"${e.uso_calzado === 'inadecuado' ? ' selected' : ''}>Inadecuado</option>
+        </select>
+      </div>
+      <div class="field">
+        <label style="display:flex;gap:6px;align-items:center;cursor:pointer;margin-top:18px">
+          <input type="checkbox" id="ef-plant"${e.uso_plantillas ? ' checked' : ''}>
+          <span>Usa plantillas</span>
+        </label>
+      </div>
+    </div>
+
+    <h3>🎓 Educación al paciente</h3>
+    <div class="form-grid">
+      <div class="field full">
+        <label>Educación impartida durante esta consulta</label>
+        <textarea id="ef-edu" rows="2">${esc(e.educacion_impartida || '')}</textarea>
+      </div>
+      <div class="field full">
+        <label>Observaciones</label>
+        <textarea id="ef-obs" rows="2">${esc(e.observaciones || '')}</textarea>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button class="btn-ghost" onclick="closeM('modal-evalpod')">Cancelar</button>
+      <button class="btn-primary" onclick="saveEvalPod('${id || ''}')">💾 Guardar evaluación</button>
+    </div>
+  `;
+  openM('modal-evalpod');
+}
+
+function selPulso(val) {
+  return ['', 'presente', 'disminuido', 'ausente'].map(o =>
+    `<option value="${o}"${o === (val || '') ? ' selected' : ''}>${o || '—'}</option>`
+  ).join('');
+}
+
+async function saveEvalPod(id) {
+  if (!app.pacienteId) return toast('No hay paciente seleccionado.', true);
+
+  const payload = {
+    paciente_id: app.pacienteId,
+    fecha: v('ef-fecha'),
+    riesgo_iwgdf: intv('ef-riesgo') || 0,
+    frecuencia_control: v('ef-frec') || null,
+    pd_pulso_pedio: v('ef-pd-pp') || null,
+    pd_pulso_tibial: v('ef-pd-pt') || null,
+    pd_llenado_capilar: v('ef-pd-llc') || null,
+    pd_temperatura: v('ef-pd-temp') || null,
+    pd_color: v('ef-pd-color') || null,
+    pd_edema: chkv('ef-pd-edema'),
+    pi_pulso_pedio: v('ef-pi-pp') || null,
+    pi_pulso_tibial: v('ef-pi-pt') || null,
+    pi_llenado_capilar: v('ef-pi-llc') || null,
+    pi_temperatura: v('ef-pi-temp') || null,
+    pi_color: v('ef-pi-color') || null,
+    pi_edema: chkv('ef-pi-edema'),
+    itb_derecho: numv('ef-itb-d'),
+    itb_izquierdo: numv('ef-itb-i'),
+    monofilamento_10g: v('ef-mono') || null,
+    diapason_128hz: v('ef-diap') || null,
+    reflejos_aquileos: v('ef-refl') || null,
+    sensibilidad_termica: v('ef-term') || null,
+    sensibilidad_dolorosa: v('ef-dol') || null,
+    piel_general: v('ef-piel') || null,
+    callosidades: v('ef-call') || null,
+    onicomicosis: chkv('ef-onicom'),
+    onicocriptosis: chkv('ef-onicocr'),
+    deformidades: v('ef-defo') || null,
+    alteracion_marcha: v('ef-marcha') || null,
+    uso_calzado: v('ef-calz') || null,
+    uso_plantillas: chkv('ef-plant'),
+    educacion_impartida: v('ef-edu') || null,
+    observaciones: v('ef-obs') || null,
+    updated_at: new Date().toISOString()
+  };
+
+  const { error } = id
+    ? await sb.from('evaluacion_podiatrica').update(payload).eq('id', id)
+    : await sb.from('evaluacion_podiatrica').insert(payload);
+
+  if (error) return toast('Error: ' + error.message, true);
+  closeM('modal-evalpod');
+  toast(id ? 'Evaluación actualizada.' : 'Evaluación registrada.');
+  renderPacienteDetalle();
+}
+
+
+// ── MEDICAMENTO ──
+async function openMedicamentoForm(id = null) {
+  let m = { fecha_inicio: todayISO(), estado: 'activo' };
+  if (id) {
+    const { data } = await sb.from('paciente_medicamento').select('*').eq('id', id).single();
+    m = data || m;
+  }
+
+  document.getElementById('modal-medicamento-body').innerHTML = `
+    <h2>${id ? '💊 Editar medicamento' : '💊 Agregar medicamento'}</h2>
+    <div class="form-grid">
+      <div class="field full">
+        <label>Medicamento *</label>
+        <input type="text" id="mf-med" value="${esc(m.medicamento || '')}" placeholder="Ej: Metformina">
+      </div>
+      <div class="field">
+        <label>Presentación</label>
+        <input type="text" id="mf-pres" value="${esc(m.presentacion || '')}" placeholder="Tabletas 500mg">
+      </div>
+      <div class="field">
+        <label>Vía</label>
+        <select id="mf-via">${selListas('via_administracion', m.via)}</select>
+      </div>
+      <div class="field">
+        <label>Dosis</label>
+        <input type="text" id="mf-dosis" value="${esc(m.dosis || '')}" placeholder="1 tableta">
+      </div>
+      <div class="field">
+        <label>Frecuencia</label>
+        <input type="text" id="mf-frec" value="${esc(m.frecuencia || '')}" placeholder="Cada 12 horas">
+      </div>
+      <div class="field full">
+        <label>Indicación</label>
+        <input type="text" id="mf-ind" value="${esc(m.indicacion || '')}" placeholder="Diabetes mellitus tipo 2">
+      </div>
+      <div class="field">
+        <label>Fecha de inicio</label>
+        <input type="date" id="mf-fini" value="${m.fecha_inicio || todayISO()}">
+      </div>
+      <div class="field">
+        <label>Fecha de fin</label>
+        <input type="date" id="mf-ffin" value="${m.fecha_fin || ''}">
+      </div>
+      <div class="field">
+        <label>Estado</label>
+        <select id="mf-estado">
+          <option value="activo"${m.estado === 'activo' ? ' selected' : ''}>Activo</option>
+          <option value="suspendido"${m.estado === 'suspendido' ? ' selected' : ''}>Suspendido</option>
+          <option value="finalizado"${m.estado === 'finalizado' ? ' selected' : ''}>Finalizado</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Prescrito por</label>
+        <input type="text" id="mf-presc" value="${esc(m.prescrito_por || '')}">
+      </div>
+      <div class="field full">
+        <label>Notas</label>
+        <textarea id="mf-notas" rows="2">${esc(m.notas || '')}</textarea>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="btn-ghost" onclick="closeM('modal-medicamento')">Cancelar</button>
+      <button class="btn-primary" onclick="saveMedicamento('${id || ''}')">💾 Guardar</button>
+    </div>
+  `;
+  openM('modal-medicamento');
+}
+
+async function saveMedicamento(id) {
+  if (!app.pacienteId) return toast('No hay paciente.', true);
+  if (!v('mf-med')) return toast('El nombre del medicamento es obligatorio.', true);
+  const payload = {
+    paciente_id: app.pacienteId,
+    medicamento: v('mf-med'),
+    presentacion: v('mf-pres') || null,
+    dosis: v('mf-dosis') || null,
+    via: v('mf-via') || null,
+    frecuencia: v('mf-frec') || null,
+    indicacion: v('mf-ind') || null,
+    fecha_inicio: v('mf-fini') || null,
+    fecha_fin: v('mf-ffin') || null,
+    estado: v('mf-estado') || 'activo',
+    prescrito_por: v('mf-presc') || null,
+    notas: v('mf-notas') || null,
+    updated_at: new Date().toISOString()
+  };
+  const { error } = id
+    ? await sb.from('paciente_medicamento').update(payload).eq('id', id)
+    : await sb.from('paciente_medicamento').insert(payload);
+  if (error) return toast('Error: ' + error.message, true);
+  closeM('modal-medicamento');
+  toast(id ? 'Medicamento actualizado.' : 'Medicamento agregado.');
+  renderPacienteDetalle();
+}
+
+// ── ALERGIA ──
+async function openAlergiaForm(id = null) {
+  let a = { fecha_registro: todayISO() };
+  if (id) {
+    const { data } = await sb.from('paciente_alergia').select('*').eq('id', id).single();
+    a = data || a;
+  }
+  document.getElementById('modal-alergia-body').innerHTML = `
+    <h2>${id ? '⚠️ Editar alergia' : '⚠️ Registrar alergia'}</h2>
+    <div class="form-grid">
+      <div class="field">
+        <label>Tipo</label>
+        <select id="af-tipo">${selListas('tipo_alergia', a.tipo)}</select>
+      </div>
+      <div class="field">
+        <label>Severidad *</label>
+        <select id="af-sev">${selListas('severidad_alergia', a.severidad)}</select>
+      </div>
+      <div class="field full">
+        <label>Agente *</label>
+        <input type="text" id="af-ag" value="${esc(a.agente || '')}" placeholder="Penicilina, maní, polvo...">
+      </div>
+      <div class="field full">
+        <label>Reacción / síntomas</label>
+        <textarea id="af-rea" rows="2">${esc(a.reaccion || '')}</textarea>
+      </div>
+      <div class="field full">
+        <label>Observaciones</label>
+        <textarea id="af-obs" rows="2">${esc(a.observaciones || '')}</textarea>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="btn-ghost" onclick="closeM('modal-alergia')">Cancelar</button>
+      <button class="btn-primary" onclick="saveAlergia('${id || ''}')">💾 Guardar</button>
+    </div>
+  `;
+  openM('modal-alergia');
+}
+
+async function saveAlergia(id) {
+  if (!app.pacienteId) return toast('No hay paciente.', true);
+  if (!v('af-ag')) return toast('El agente es obligatorio.', true);
+  const payload = {
+    paciente_id: app.pacienteId,
+    tipo: v('af-tipo') || null,
+    severidad: v('af-sev') || null,
+    agente: v('af-ag'),
+    reaccion: v('af-rea') || null,
+    observaciones: v('af-obs') || null
+  };
+  const { error } = id
+    ? await sb.from('paciente_alergia').update(payload).eq('id', id)
+    : await sb.from('paciente_alergia').insert(payload);
+  if (error) return toast('Error: ' + error.message, true);
+  closeM('modal-alergia');
+  toast(id ? 'Actualizada.' : 'Registrada.');
+  renderPacienteDetalle();
+}
+
+// ── SIGNOS VITALES ──
+function openSignosForm() {
+  document.getElementById('modal-signos-body').innerHTML = `
+    <h2>📊 Capturar signos vitales</h2>
+    <div class="form-grid">
+      <div class="field">
+        <label>PA Sistólica</label>
+        <input type="number" id="sf-sis" placeholder="mmHg">
+      </div>
+      <div class="field">
+        <label>PA Diastólica</label>
+        <input type="number" id="sf-dia" placeholder="mmHg">
+      </div>
+      <div class="field">
+        <label>Frecuencia cardíaca</label>
+        <input type="number" id="sf-fc" placeholder="lpm">
+      </div>
+      <div class="field">
+        <label>Frecuencia respiratoria</label>
+        <input type="number" id="sf-fr" placeholder="rpm">
+      </div>
+      <div class="field">
+        <label>Temperatura (°C)</label>
+        <input type="number" step="0.1" id="sf-temp" placeholder="36.5">
+      </div>
+      <div class="field">
+        <label>SatO₂ (%)</label>
+        <input type="number" id="sf-sat" placeholder="95-100">
+      </div>
+      <div class="field">
+        <label>Glucosa capilar (mg/dL)</label>
+        <input type="number" id="sf-glu" placeholder="70-180">
+      </div>
+      <div class="field">
+        <label>Peso (kg)</label>
+        <input type="number" step="0.1" id="sf-peso">
+      </div>
+      <div class="field full">
+        <label>Notas</label>
+        <textarea id="sf-notas" rows="2"></textarea>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="btn-ghost" onclick="closeM('modal-signos')">Cancelar</button>
+      <button class="btn-primary" onclick="saveSignos()">💾 Guardar</button>
+    </div>
+  `;
+  openM('modal-signos');
+}
+
+async function saveSignos() {
+  if (!app.pacienteId) return toast('No hay paciente.', true);
+  const payload = {
+    paciente_id: app.pacienteId,
+    presion_sistolica: intv('sf-sis'),
+    presion_diastolica: intv('sf-dia'),
+    frecuencia_cardiaca: intv('sf-fc'),
+    frecuencia_respiratoria: intv('sf-fr'),
+    temperatura: numv('sf-temp'),
+    saturacion_o2: intv('sf-sat'),
+    glucosa_capilar: intv('sf-glu'),
+    peso_kg: numv('sf-peso'),
+    notas: v('sf-notas') || null,
+    tomado_por: app.user.id
+  };
+  const { error } = await sb.from('paciente_signos').insert(payload);
+  if (error) return toast('Error: ' + error.message, true);
+  closeM('modal-signos');
+  toast('Signos registrados.');
+  renderPacienteDetalle();
+}
+
+// ── LABORATORIO ──
+async function openLabForm(id = null) {
+  let l = { fecha_muestra: todayISO() };
+  if (id) {
+    const { data } = await sb.from('paciente_laboratorio').select('*').eq('id', id).single();
+    l = data || l;
+  }
+  document.getElementById('modal-lab-body').innerHTML = `
+    <h2>${id ? '🧪 Editar resultado' : '🧪 Nuevo resultado de laboratorio'}</h2>
+    <div class="form-grid">
+      <div class="field">
+        <label>Fecha de muestra *</label>
+        <input type="date" id="lbf-fm" value="${l.fecha_muestra || todayISO()}">
+      </div>
+      <div class="field">
+        <label>Fecha de resultado</label>
+        <input type="date" id="lbf-fr" value="${l.fecha_resultado || ''}">
+      </div>
+      <div class="field full">
+        <label>Tipo de examen *</label>
+        <input type="text" id="lbf-tipo" value="${esc(l.tipo_examen || '')}" placeholder="Hemograma, perfil glicémico, perfil lipídico...">
+      </div>
+      <div class="field">
+        <label>Glucosa ayunas (mg/dL)</label>
+        <input type="number" step="0.1" id="lbf-glu-a" value="${l.glucosa_ayunas || ''}">
+      </div>
+      <div class="field">
+        <label>Glucosa postprandial (mg/dL)</label>
+        <input type="number" step="0.1" id="lbf-glu-p" value="${l.glucosa_postprandial || ''}">
+      </div>
+      <div class="field">
+        <label>HbA1c (%)</label>
+        <input type="number" step="0.1" id="lbf-hba1c" value="${l.hba1c || ''}">
+      </div>
+      <div class="field">
+        <label>Colesterol total (mg/dL)</label>
+        <input type="number" step="0.1" id="lbf-col" value="${l.colesterol_total || ''}">
+      </div>
+      <div class="field">
+        <label>Triglicéridos (mg/dL)</label>
+        <input type="number" step="0.1" id="lbf-trig" value="${l.trigliceridos || ''}">
+      </div>
+      <div class="field">
+        <label>HDL (mg/dL)</label>
+        <input type="number" step="0.1" id="lbf-hdl" value="${l.hdl || ''}">
+      </div>
+      <div class="field">
+        <label>LDL (mg/dL)</label>
+        <input type="number" step="0.1" id="lbf-ldl" value="${l.ldl || ''}">
+      </div>
+      <div class="field">
+        <label>Creatinina (mg/dL)</label>
+        <input type="number" step="0.01" id="lbf-cre" value="${l.creatinina || ''}">
+      </div>
+      <div class="field">
+        <label>Urea (mg/dL)</label>
+        <input type="number" step="0.1" id="lbf-urea" value="${l.urea || ''}">
+      </div>
+      <div class="field">
+        <label>Hemoglobina (g/dL)</label>
+        <input type="number" step="0.1" id="lbf-hb" value="${l.hemoglobina || ''}">
+      </div>
+      <div class="field">
+        <label>Leucocitos (x10³/µL)</label>
+        <input type="number" step="0.1" id="lbf-leu" value="${l.leucocitos || ''}">
+      </div>
+      <div class="field">
+        <label>Plaquetas (x10³/µL)</label>
+        <input type="number" step="0.1" id="lbf-plq" value="${l.plaquetas || ''}">
+      </div>
+      <div class="field full">
+        <label>Resultado libre / otros</label>
+        <textarea id="lbf-res" rows="3">${esc(l.resultado_texto || '')}</textarea>
+      </div>
+      <div class="field full">
+        <label>URL del informe PDF (opcional)</label>
+        <input type="url" id="lbf-url" value="${esc(l.url_informe_pdf || '')}">
+      </div>
+      <div class="field full">
+        <label>Observaciones</label>
+        <textarea id="lbf-obs" rows="2">${esc(l.observaciones || '')}</textarea>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="btn-ghost" onclick="closeM('modal-lab')">Cancelar</button>
+      <button class="btn-primary" onclick="saveLab('${id || ''}')">💾 Guardar</button>
+    </div>
+  `;
+  openM('modal-lab');
+}
+
+async function saveLab(id) {
+  if (!app.pacienteId) return toast('No hay paciente.', true);
+  if (!v('lbf-tipo')) return toast('El tipo de examen es obligatorio.', true);
+  const payload = {
+    paciente_id: app.pacienteId,
+    fecha_muestra: v('lbf-fm'),
+    fecha_resultado: v('lbf-fr') || null,
+    tipo_examen: v('lbf-tipo'),
+    glucosa_ayunas: numv('lbf-glu-a'),
+    glucosa_postprandial: numv('lbf-glu-p'),
+    hba1c: numv('lbf-hba1c'),
+    colesterol_total: numv('lbf-col'),
+    trigliceridos: numv('lbf-trig'),
+    hdl: numv('lbf-hdl'),
+    ldl: numv('lbf-ldl'),
+    creatinina: numv('lbf-cre'),
+    urea: numv('lbf-urea'),
+    hemoglobina: numv('lbf-hb'),
+    leucocitos: numv('lbf-leu'),
+    plaquetas: numv('lbf-plq'),
+    resultado_texto: v('lbf-res') || null,
+    url_informe_pdf: v('lbf-url') || null,
+    observaciones: v('lbf-obs') || null,
+    realizado_por: app.user.id
+  };
+  const { error } = id
+    ? await sb.from('paciente_laboratorio').update(payload).eq('id', id)
+    : await sb.from('paciente_laboratorio').insert(payload);
+  if (error) return toast('Error: ' + error.message, true);
+
+  // Si hay HbA1c, actualizar paciente
+  if (payload.hba1c) {
+    await sb.from('paciente').update({
+      hba1c_ultima: payload.hba1c,
+      hba1c_fecha: payload.fecha_muestra
+    }).eq('id', app.pacienteId);
+  }
+
+  closeM('modal-lab');
+  toast(id ? 'Resultado actualizado.' : 'Resultado guardado.');
+  renderPacienteDetalle();
+}
+
+// ── WHATSAPP INTERACCIÓN ──
+async function openWhatsAppForm(id = null) {
+  let w = { fecha: new Date().toISOString(), direccion: 'entrante', tipo_mensaje: 'texto' };
+  if (id) {
+    const { data } = await sb.from('whatsapp_interaccion').select('*').eq('id', id).single();
+    w = data || w;
+  }
+  document.getElementById('modal-whatsapp-body').innerHTML = `
+    <h2>💬 Registrar interacción WhatsApp</h2>
+    <div class="form-grid">
+      <div class="field">
+        <label>Dirección</label>
+        <select id="wf-dir">
+          <option value="entrante"${w.direccion === 'entrante' ? ' selected' : ''}>📥 Entrante (recibido)</option>
+          <option value="saliente"${w.direccion === 'saliente' ? ' selected' : ''}>📤 Saliente (enviado)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Tipo de mensaje</label>
+        <select id="wf-tipo">
+          <option value="texto"${w.tipo_mensaje === 'texto' ? ' selected' : ''}>Texto</option>
+          <option value="foto"${w.tipo_mensaje === 'foto' ? ' selected' : ''}>Foto</option>
+          <option value="audio"${w.tipo_mensaje === 'audio' ? ' selected' : ''}>Audio</option>
+          <option value="documento"${w.tipo_mensaje === 'documento' ? ' selected' : ''}>Documento</option>
+          <option value="video"${w.tipo_mensaje === 'video' ? ' selected' : ''}>Video</option>
+        </select>
+      </div>
+      <div class="field full">
+        <label>Propósito</label>
+        <select id="wf-prop">
+          <option value="">—</option>
+          <option value="agendar"${w.proposito === 'agendar' ? ' selected' : ''}>Agendar cita</option>
+          <option value="confirmar"${w.proposito === 'confirmar' ? ' selected' : ''}>Confirmar cita</option>
+          <option value="recordatorio"${w.proposito === 'recordatorio' ? ' selected' : ''}>Recordatorio</option>
+          <option value="consulta"${w.proposito === 'consulta' ? ' selected' : ''}>Consulta médica</option>
+          <option value="seguimiento"${w.proposito === 'seguimiento' ? ' selected' : ''}>Seguimiento</option>
+          <option value="receta"${w.proposito === 'receta' ? ' selected' : ''}>Receta / medicación</option>
+          <option value="resultado"${w.proposito === 'resultado' ? ' selected' : ''}>Resultado de laboratorio</option>
+          <option value="pago"${w.proposito === 'pago' ? ' selected' : ''}>Pago / facturación</option>
+          <option value="otro"${w.proposito === 'otro' ? ' selected' : ''}>Otro</option>
+        </select>
+      </div>
+      <div class="field full">
+        <label>Contenido / Resumen</label>
+        <textarea id="wf-cont" rows="4">${esc(w.contenido || '')}</textarea>
+      </div>
+      <div class="field full">
+        <label>URL del adjunto (si aplica)</label>
+        <input type="url" id="wf-url" value="${esc(w.url_adjunto || '')}">
+      </div>
+      <div class="field full">
+        <label>Notas</label>
+        <textarea id="wf-notas" rows="2">${esc(w.notas || '')}</textarea>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="btn-ghost" onclick="closeM('modal-whatsapp')">Cancelar</button>
+      <button class="btn-primary" onclick="saveWhatsApp('${id || ''}')">💾 Guardar</button>
+    </div>
+  `;
+  openM('modal-whatsapp');
+}
+
+async function saveWhatsApp(id) {
+  if (!app.pacienteId) return toast('No hay paciente.', true);
+  const payload = {
+    paciente_id: app.pacienteId,
+    direccion: v('wf-dir'),
+    tipo_mensaje: v('wf-tipo'),
+    proposito: v('wf-prop') || null,
+    contenido: v('wf-cont') || null,
+    url_adjunto: v('wf-url') || null,
+    notas: v('wf-notas') || null,
+    respondido_por: app.user.id
+  };
+  const { error } = id
+    ? await sb.from('whatsapp_interaccion').update(payload).eq('id', id)
+    : await sb.from('whatsapp_interaccion').insert(payload);
+  if (error) return toast('Error: ' + error.message, true);
+  closeM('modal-whatsapp');
+  toast('Interacción registrada.');
+  renderPacienteDetalle();
+}
+
+
+// ════════════════════════════════════════════════════════════════════════════
+// MÓDULO · CONSULTAS (cross-paciente)
+// ════════════════════════════════════════════════════════════════════════════
+async function renderConsultas() {
+  const { data: consultas } = await sb.from('consulta')
+    .select('id,fecha,motivo_consulta,diagnostico_principal,paciente_id,paciente(numero_expediente,nombres,apellidos),profiles!consulta_doctor_id_fkey(full_name)')
+    .order('fecha', { ascending: false })
+    .limit(200);
+
+  document.getElementById('main-content').innerHTML = `
+    <div class="filter-bar">
+      <input type="text" id="cl-search" placeholder="🔍 Buscar por paciente o diagnóstico..." oninput="filtrarConsultas()" style="flex:1;min-width:200px">
+    </div>
+    <div id="consultas-body"></div>
+  `;
+  window._consultas = consultas || [];
+  filtrarConsultas();
+}
+
+function filtrarConsultas() {
+  const s = (v('cl-search') || '').toLowerCase();
+  const arr = (window._consultas || []).filter(c => {
+    if (!s) return true;
+    const txt = ((c.paciente?.nombres || '') + ' ' + (c.paciente?.apellidos || '') + ' ' + (c.motivo_consulta || '') + ' ' + (c.diagnostico_principal || '')).toLowerCase();
+    return txt.includes(s);
+  });
+
+  document.getElementById('consultas-body').innerHTML = arr.length ? `<div class="table-wrap">
+    <table>
+      <thead><tr><th>Fecha</th><th>Paciente</th><th>Motivo</th><th>Diagnóstico</th><th>Doctor</th><th></th></tr></thead>
+      <tbody>${arr.map(c => `<tr style="cursor:pointer" onclick="nav('paciente_detalle',{pacienteId:'${c.paciente_id}'})">
+        <td><strong>${fmtDate(c.fecha)}</strong></td>
+        <td><strong>${esc((c.paciente?.apellidos || '') + ', ' + (c.paciente?.nombres || ''))}</strong><div style="font-size:11px;color:var(--muted)">${esc(c.paciente?.numero_expediente || '')}</div></td>
+        <td style="font-size:13px">${esc(c.motivo_consulta || '—')}</td>
+        <td style="font-size:13px">${esc(c.diagnostico_principal || '—')}</td>
+        <td style="font-size:12px;color:var(--muted)">${esc(c.profiles?.full_name || '—')}</td>
+        <td class="action-row" onclick="event.stopPropagation()">
+          <button class="icon-btn" onclick="abrirConsultaDePac('${c.paciente_id}','${c.id}')" title="Editar">✏️</button>
+        </td>
+      </tr>`).join('')}</tbody>
+    </table>
+  </div>` : '<div class="empty">Sin consultas que coincidan.</div>';
+}
+
+async function abrirConsultaDePac(pacId, consultaId) {
+  app.pacienteId = pacId;
+  await openConsultaForm(consultaId);
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// MÓDULO · LESIONES (cross-paciente)
+// ════════════════════════════════════════════════════════════════════════════
+async function renderLesiones() {
+  const { data: lesiones } = await sb.from('lesion_pie')
+    .select('id,fecha_registro,pie,dedo,zona,tipo_lesion,wagner_grado,texas_grado,texas_estadio,estado_lesion,paciente_id,paciente(numero_expediente,nombres,apellidos)')
+    .in('estado_lesion', ['activa', 'en_tratamiento', 'empeorada', 'en_mejora'])
+    .order('fecha_registro', { ascending: false });
+
+  document.getElementById('main-content').innerHTML = `
+    <div class="filter-bar">
+      <input type="text" id="ll-search" placeholder="🔍 Buscar por paciente..." oninput="filtrarLesiones()" style="flex:1;min-width:200px">
+      <select id="ll-estado" onchange="filtrarLesiones()">
+        <option value="">Todos los estados activos</option>
+        <option value="activa">Activa</option>
+        <option value="en_tratamiento">En tratamiento</option>
+        <option value="empeorada">Empeorada</option>
+        <option value="en_mejora">En mejora</option>
+      </select>
+      <select id="ll-pie" onchange="filtrarLesiones()">
+        <option value="">Ambos pies</option>
+        <option value="derecho">Pie derecho</option>
+        <option value="izquierdo">Pie izquierdo</option>
+      </select>
+      <select id="ll-wagner" onchange="filtrarLesiones()">
+        <option value="">Todo Wagner</option>
+        <option value="0">Wagner 0</option>
+        <option value="1">Wagner 1</option>
+        <option value="2">Wagner 2</option>
+        <option value="3">Wagner 3+</option>
+      </select>
+    </div>
+    <div id="lesiones-body"></div>
+  `;
+  window._lesiones = lesiones || [];
+  filtrarLesiones();
+}
+
+function filtrarLesiones() {
+  const s = (v('ll-search') || '').toLowerCase();
+  const est = v('ll-estado');
+  const pie = v('ll-pie');
+  const wag = v('ll-wagner');
+  const arr = (window._lesiones || []).filter(l => {
+    if (s) {
+      const txt = ((l.paciente?.nombres || '') + ' ' + (l.paciente?.apellidos || '') + ' ' + (l.zona || '')).toLowerCase();
+      if (!txt.includes(s)) return false;
+    }
+    if (est && l.estado_lesion !== est) return false;
+    if (pie && l.pie !== pie) return false;
+    if (wag !== '') {
+      if (wag === '3' && (l.wagner_grado || 0) < 3) return false;
+      else if (wag !== '3' && String(l.wagner_grado) !== wag) return false;
+    }
+    return true;
+  });
+
+  document.getElementById('lesiones-body').innerHTML = arr.length ? `<div class="table-wrap">
+    <table>
+      <thead><tr>
+        <th>Fecha</th><th>Paciente</th><th>Pie</th><th>Ubicación</th>
+        <th>Tipo</th><th>Wagner</th><th>Texas</th><th>Estado</th><th></th>
+      </tr></thead>
+      <tbody>${arr.map(l => `<tr style="cursor:pointer" onclick="nav('paciente_detalle',{pacienteId:'${l.paciente_id}'})">
+        <td style="font-size:12px">${fmtDate(l.fecha_registro)}</td>
+        <td><strong>${esc((l.paciente?.apellidos || '') + ', ' + (l.paciente?.nombres || ''))}</strong><div style="font-size:11px;color:var(--muted)">${esc(l.paciente?.numero_expediente || '')}</div></td>
+        <td><strong>${l.pie === 'derecho' ? 'Der.' : 'Izq.'}</strong></td>
+        <td style="font-size:12px">${l.dedo > 0 ? `Dedo ${l.dedo} · ` : ''}${esc(l.zona)}</td>
+        <td style="font-size:12px">${esc(l.tipo_lesion || '—')}</td>
+        <td style="text-align:center"><span class="badge ${l.wagner_grado >= 3 ? 'cancelada' : l.wagner_grado >= 1 ? 'en_consulta' : 'completado'}">W${l.wagner_grado ?? '—'}</span></td>
+        <td style="text-align:center;font-size:12px">${l.texas_grado !== null ? l.texas_grado + (l.texas_estadio || '') : '—'}</td>
+        <td><span class="badge ${l.estado_lesion}">${esc(l.estado_lesion)}</span></td>
+        <td class="action-row" onclick="event.stopPropagation()">
+          <button class="icon-btn" onclick="abrirLesionDePac('${l.paciente_id}','${l.id}')" title="Editar">✏️</button>
+        </td>
+      </tr>`).join('')}</tbody>
+    </table>
+  </div>` : '<div class="empty">Sin lesiones que coincidan con los filtros.</div>';
+}
+
+async function abrirLesionDePac(pacId, lesionId) {
+  app.pacienteId = pacId;
+  await openLesionForm(lesionId);
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// MÓDULO · LABORATORIO (cross-paciente)
+// ════════════════════════════════════════════════════════════════════════════
+async function renderLaboratorio() {
+  const { data: labs } = await sb.from('paciente_laboratorio')
+    .select('id,fecha_muestra,tipo_examen,glucosa_ayunas,hba1c,colesterol_total,paciente_id,paciente(numero_expediente,nombres,apellidos)')
+    .order('fecha_muestra', { ascending: false })
+    .limit(200);
+
+  document.getElementById('main-content').innerHTML = `
+    <div class="filter-bar">
+      <input type="text" id="lab-search" placeholder="🔍 Buscar..." oninput="filtrarLab()" style="flex:1;min-width:200px">
+    </div>
+    <div id="lab-body"></div>
+  `;
+  window._labs = labs || [];
+  filtrarLab();
+}
+
+function filtrarLab() {
+  const s = (v('lab-search') || '').toLowerCase();
+  const arr = (window._labs || []).filter(l => {
+    if (!s) return true;
+    const txt = ((l.paciente?.nombres || '') + ' ' + (l.paciente?.apellidos || '') + ' ' + (l.tipo_examen || '')).toLowerCase();
+    return txt.includes(s);
+  });
+
+  document.getElementById('lab-body').innerHTML = arr.length ? `<div class="table-wrap">
+    <table>
+      <thead><tr>
+        <th>Fecha</th><th>Paciente</th><th>Tipo de examen</th>
+        <th>Glucosa</th><th>HbA1c</th><th>Colesterol</th><th></th>
+      </tr></thead>
+      <tbody>${arr.map(l => `<tr style="cursor:pointer" onclick="nav('paciente_detalle',{pacienteId:'${l.paciente_id}'})">
+        <td><strong>${fmtDate(l.fecha_muestra)}</strong></td>
+        <td><strong>${esc((l.paciente?.apellidos || '') + ', ' + (l.paciente?.nombres || ''))}</strong><div style="font-size:11px;color:var(--muted)">${esc(l.paciente?.numero_expediente || '')}</div></td>
+        <td style="font-size:13px">${esc(l.tipo_examen)}</td>
+        <td style="font-size:12px">${l.glucosa_ayunas ? l.glucosa_ayunas + ' mg/dL' : '—'}</td>
+        <td style="font-size:12px">${l.hba1c ? '<strong>' + l.hba1c + '%</strong>' : '—'}</td>
+        <td style="font-size:12px">${l.colesterol_total ? l.colesterol_total + ' mg/dL' : '—'}</td>
+        <td class="action-row" onclick="event.stopPropagation()">
+          <button class="icon-btn" onclick="abrirLabDePac('${l.paciente_id}','${l.id}')" title="Ver">✏️</button>
+        </td>
+      </tr>`).join('')}</tbody>
+    </table>
+  </div>` : '<div class="empty">Sin resultados de laboratorio.</div>';
+}
+
+async function abrirLabDePac(pacId, labId) {
+  app.pacienteId = pacId;
+  await openLabForm(labId);
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// MÓDULO · INVENTARIO
+// ════════════════════════════════════════════════════════════════════════════
+async function renderInventario() {
+  document.getElementById('topbar-actions').innerHTML = `
+    <button class="btn-ghost" onclick="openInvMovForm()">📦 Registrar movimiento</button>
+    <button class="btn-primary" onclick="openInvItemForm()">+ Nuevo ítem</button>
+  `;
+
+  const { data: items } = await sb.from('inventario_item')
+    .select('*').eq('activo', true).order('area').order('nombre');
+
+  document.getElementById('main-content').innerHTML = `
+    <div class="filter-bar">
+      <input type="text" id="inv-search" placeholder="🔍 Buscar..." oninput="filtrarInventario()" style="flex:1;min-width:200px">
+      <select id="inv-area" onchange="filtrarInventario()">
+        <option value="">Todas las áreas</option>
+        <option value="clinica">🏥 Clínica</option>
+        <option value="laboratorio">🧪 Laboratorio</option>
+        <option value="administracion">📋 Administración</option>
+        <option value="compartido">🔄 Compartido</option>
+      </select>
+      <select id="inv-cat" onchange="filtrarInventario()">
+        <option value="">Todas las categorías</option>
+        ${(app.lists.inv_categoria || []).map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('')}
+      </select>
+      <label style="display:flex;align-items:center;gap:5px;font-size:12px;cursor:pointer">
+        <input type="checkbox" id="inv-bajo" onchange="filtrarInventario()"> Solo stock bajo
+      </label>
+    </div>
+    <div id="inv-body"></div>
+  `;
+  window._inv = items || [];
+  filtrarInventario();
+}
+
+function filtrarInventario() {
+  const s = (v('inv-search') || '').toLowerCase();
+  const area = v('inv-area');
+  const cat = v('inv-cat');
+  const bajo = chkv('inv-bajo');
+
+  const arr = (window._inv || []).filter(i => {
+    if (s) {
+      const txt = ((i.codigo || '') + ' ' + (i.nombre || '') + ' ' + (i.descripcion || '')).toLowerCase();
+      if (!txt.includes(s)) return false;
+    }
+    if (area && i.area !== area) return false;
+    if (cat && i.categoria !== cat) return false;
+    if (bajo && Number(i.stock_actual) > Number(i.stock_minimo)) return false;
+    return true;
+  });
+
+  document.getElementById('inv-body').innerHTML = arr.length ? `<div class="table-wrap">
+    <table>
+      <thead><tr>
+        <th>Código</th><th>Nombre</th><th>Área</th><th>Categoría</th>
+        <th>Stock</th><th>Mínimo</th><th>Vence</th><th>Costo</th><th></th>
+      </tr></thead>
+      <tbody>${arr.map(i => {
+        const stockBajo = Number(i.stock_actual) <= Number(i.stock_minimo);
+        const venceProximo = i.fecha_vencimiento && (new Date(i.fecha_vencimiento) - new Date()) < 30 * 24 * 60 * 60 * 1000;
+        return `<tr style="cursor:pointer" onclick="openInvItemForm('${i.id}')">
+          <td style="font-size:11px;color:var(--muted)">${esc(i.codigo || '—')}</td>
+          <td><strong>${esc(i.nombre)}</strong>${i.lote_actual ? `<div style="font-size:11px;color:var(--muted)">Lote: ${esc(i.lote_actual)}</div>` : ''}</td>
+          <td><span class="badge ${i.area === 'clinica' ? 'agendada' : i.area === 'laboratorio' ? 'completado' : 'inactivo'}">${esc(i.area)}</span></td>
+          <td style="font-size:12px">${esc(i.categoria || '—')}</td>
+          <td style="font-weight:600;color:${stockBajo ? 'var(--rd)' : 'var(--text)'}">${fmtNum(i.stock_actual)} ${esc(i.unidad)}</td>
+          <td style="font-size:12px;color:var(--muted)">${fmtNum(i.stock_minimo)}</td>
+          <td style="font-size:12px;color:${venceProximo ? 'var(--rd)' : 'var(--muted)'}">${i.fecha_vencimiento ? fmtDate(i.fecha_vencimiento) : '—'}</td>
+          <td style="font-size:12px">L ${fmtNum(i.costo_unitario)}</td>
+          <td class="action-row" onclick="event.stopPropagation()">
+            <button class="icon-btn" onclick="openInvMovForm(null,'${i.id}')" title="Movimiento">📦</button>
+            <button class="icon-btn" onclick="openInvItemForm('${i.id}')" title="Editar">✏️</button>
+            ${isAdmin() ? `<button class="icon-btn del" onclick="confirmDelete('inventario_item','${i.id}','renderInventario')" title="Eliminar">🗑</button>` : ''}
+          </td>
+        </tr>`;
+      }).join('')}</tbody>
+    </table>
+  </div>` : '<div class="empty">Sin ítems en inventario. Comienza creando los items principales con el botón "+ Nuevo ítem".</div>';
+}
+
+async function openInvItemForm(id = null) {
+  let i = { area: 'clinica', activo: true, stock_actual: 0, stock_minimo: 0, costo_unitario: 0 };
+  if (id) {
+    const { data } = await sb.from('inventario_item').select('*').eq('id', id).single();
+    i = data || i;
+  }
+
+  document.getElementById('modal-inv-item-body').innerHTML = `
+    <h2>${id ? '✏️ Editar ítem' : '➕ Nuevo ítem de inventario'}</h2>
+    <div class="form-grid">
+      <div class="field">
+        <label>Código (opcional)</label>
+        <input type="text" id="if-cod" value="${esc(i.codigo || '')}" placeholder="Ej: MED-001">
+      </div>
+      <div class="field">
+        <label>Área *</label>
+        <select id="if-area">
+          <option value="clinica"${i.area === 'clinica' ? ' selected' : ''}>🏥 Clínica</option>
+          <option value="laboratorio"${i.area === 'laboratorio' ? ' selected' : ''}>🧪 Laboratorio</option>
+          <option value="administracion"${i.area === 'administracion' ? ' selected' : ''}>📋 Administración</option>
+          <option value="compartido"${i.area === 'compartido' ? ' selected' : ''}>🔄 Compartido</option>
+        </select>
+      </div>
+      <div class="field full">
+        <label>Nombre *</label>
+        <input type="text" id="if-nom" value="${esc(i.nombre || '')}">
+      </div>
+      <div class="field full">
+        <label>Descripción</label>
+        <input type="text" id="if-desc" value="${esc(i.descripcion || '')}">
+      </div>
+      <div class="field">
+        <label>Categoría</label>
+        <select id="if-cat">${selListas('inv_categoria', i.categoria)}</select>
+      </div>
+      <div class="field">
+        <label>Unidad de medida</label>
+        <select id="if-unidad">${selListas('inv_unidad', i.unidad || 'Unidad')}</select>
+      </div>
+      <div class="field">
+        <label>Stock actual</label>
+        <input type="number" step="0.01" id="if-stock" value="${i.stock_actual || 0}">
+      </div>
+      <div class="field">
+        <label>Stock mínimo</label>
+        <input type="number" step="0.01" id="if-min" value="${i.stock_minimo || 0}">
+      </div>
+      <div class="field">
+        <label>Stock máximo</label>
+        <input type="number" step="0.01" id="if-max" value="${i.stock_maximo || ''}">
+      </div>
+      <div class="field">
+        <label>Costo unitario (L)</label>
+        <input type="number" step="0.01" id="if-costo" value="${i.costo_unitario || 0}">
+      </div>
+      <div class="field">
+        <label>Precio de venta (L)</label>
+        <input type="number" step="0.01" id="if-precio" value="${i.precio_venta || ''}">
+      </div>
+      <div class="field">
+        <label>Lote actual</label>
+        <input type="text" id="if-lote" value="${esc(i.lote_actual || '')}">
+      </div>
+      <div class="field">
+        <label>Fecha de vencimiento</label>
+        <input type="date" id="if-venc" value="${i.fecha_vencimiento || ''}">
+      </div>
+      <div class="field">
+        <label>Proveedor</label>
+        <input type="text" id="if-prov" value="${esc(i.proveedor || '')}">
+      </div>
+      <div class="field">
+        <label>Ubicación física</label>
+        <input type="text" id="if-ubic" value="${esc(i.ubicacion_fisica || '')}" placeholder="Estantería 1, refrigerador...">
+      </div>
+      <div class="field full">
+        <label>Notas</label>
+        <textarea id="if-notas" rows="2">${esc(i.notas || '')}</textarea>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="btn-ghost" onclick="closeM('modal-inv-item')">Cancelar</button>
+      <button class="btn-primary" onclick="saveInvItem('${id || ''}')">💾 Guardar</button>
+    </div>
+  `;
+  openM('modal-inv-item');
+}
+
+async function saveInvItem(id) {
+  if (!v('if-nom')) return toast('El nombre es obligatorio.', true);
+  const payload = {
+    codigo: v('if-cod') || null,
+    nombre: v('if-nom'),
+    descripcion: v('if-desc') || null,
+    area: v('if-area'),
+    categoria: v('if-cat') || null,
+    unidad: v('if-unidad') || 'Unidad',
+    stock_actual: numv('if-stock') || 0,
+    stock_minimo: numv('if-min') || 0,
+    stock_maximo: numv('if-max'),
+    costo_unitario: numv('if-costo') || 0,
+    precio_venta: numv('if-precio'),
+    lote_actual: v('if-lote') || null,
+    fecha_vencimiento: v('if-venc') || null,
+    proveedor: v('if-prov') || null,
+    ubicacion_fisica: v('if-ubic') || null,
+    notas: v('if-notas') || null,
+    updated_at: new Date().toISOString()
+  };
+  const { error } = id
+    ? await sb.from('inventario_item').update(payload).eq('id', id)
+    : await sb.from('inventario_item').insert(payload);
+  if (error) return toast('Error: ' + error.message, true);
+  closeM('modal-inv-item');
+  toast(id ? 'Ítem actualizado.' : 'Ítem creado.');
+  renderInventario();
+}
+
+async function openInvMovForm(id = null, itemPreseleccionado = null) {
+  const { data: items } = await sb.from('inventario_item').select('id,nombre,area,unidad,stock_actual').eq('activo', true).order('nombre');
+
+  document.getElementById('modal-inv-mov-body').innerHTML = `
+    <h2>📦 Registrar movimiento de inventario</h2>
+    <div class="form-grid">
+      <div class="field full">
+        <label>Ítem *</label>
+        <select id="mv-item">
+          <option value="">— Seleccionar —</option>
+          ${(items || []).map(it => `<option value="${it.id}"${it.id === itemPreseleccionado ? ' selected' : ''}>${esc(it.nombre)} (${esc(it.area)}) — Stock: ${fmtNum(it.stock_actual)} ${esc(it.unidad)}</option>`).join('')}
+        </select>
+      </div>
+      <div class="field">
+        <label>Tipo *</label>
+        <select id="mv-tipo">
+          <option value="entrada">📥 Entrada (compra)</option>
+          <option value="salida">📤 Salida (uso)</option>
+          <option value="ajuste">⚖️ Ajuste de inventario</option>
+          <option value="merma">🗑 Merma</option>
+          <option value="vencimiento">⏰ Vencimiento</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Cantidad *</label>
+        <input type="number" step="0.01" id="mv-cant" value="1">
+      </div>
+      <div class="field">
+        <label>Costo unitario (L)</label>
+        <input type="number" step="0.01" id="mv-costo">
+      </div>
+      <div class="field">
+        <label>Lote</label>
+        <input type="text" id="mv-lote">
+      </div>
+      <div class="field">
+        <label>Fecha de vencimiento</label>
+        <input type="date" id="mv-venc">
+      </div>
+      <div class="field">
+        <label>Proveedor</label>
+        <input type="text" id="mv-prov">
+      </div>
+      <div class="field">
+        <label>N° factura</label>
+        <input type="text" id="mv-fact">
+      </div>
+      <div class="field full">
+        <label>Motivo / Notas</label>
+        <textarea id="mv-notas" rows="2"></textarea>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="btn-ghost" onclick="closeM('modal-inv-mov')">Cancelar</button>
+      <button class="btn-primary" onclick="saveInvMov()">💾 Registrar</button>
+    </div>
+  `;
+  openM('modal-inv-mov');
+}
+
+async function saveInvMov() {
+  const itemId = v('mv-item');
+  if (!itemId) return toast('Selecciona un ítem.', true);
+  const cant = numv('mv-cant');
+  if (!cant || cant <= 0) return toast('Cantidad debe ser mayor a 0.', true);
+  const tipo = v('mv-tipo');
+
+  const payload = {
+    item_id: itemId,
+    tipo,
+    cantidad: cant,
+    costo_unitario: numv('mv-costo'),
+    lote: v('mv-lote') || null,
+    fecha_vencimiento: v('mv-venc') || null,
+    proveedor: v('mv-prov') || null,
+    numero_factura: v('mv-fact') || null,
+    motivo: v('mv-notas') || null,
+    realizado_por: app.user.id
+  };
+
+  const { error } = await sb.from('inventario_movimiento').insert(payload);
+  if (error) return toast('Error: ' + error.message, true);
+
+  // Actualizar stock del ítem
+  const { data: item } = await sb.from('inventario_item').select('stock_actual').eq('id', itemId).single();
+  if (item) {
+    let nuevoStock = Number(item.stock_actual);
+    if (tipo === 'entrada') nuevoStock += cant;
+    else if (['salida', 'merma', 'vencimiento'].includes(tipo)) nuevoStock -= cant;
+    else if (tipo === 'ajuste') nuevoStock = cant;
+    nuevoStock = Math.max(0, nuevoStock);
+    await sb.from('inventario_item').update({ stock_actual: nuevoStock, updated_at: new Date().toISOString() }).eq('id', itemId);
+  }
+
+  closeM('modal-inv-mov');
+  toast('Movimiento registrado.');
+  renderInventario();
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// MÓDULO · WHATSAPP (cross-paciente)
+// ════════════════════════════════════════════════════════════════════════════
+async function renderWhatsApp() {
+  const { data: msgs } = await sb.from('whatsapp_interaccion')
+    .select('id,fecha,direccion,proposito,contenido,paciente_id,paciente(numero_expediente,nombres,apellidos,telefono_whatsapp)')
+    .order('fecha', { ascending: false })
+    .limit(200);
+
+  document.getElementById('main-content').innerHTML = `
+    <div class="filter-bar">
+      <input type="text" id="wa-search" placeholder="🔍 Buscar..." oninput="filtrarWA()" style="flex:1;min-width:200px">
+      <select id="wa-dir" onchange="filtrarWA()">
+        <option value="">Todos</option>
+        <option value="entrante">📥 Entrantes</option>
+        <option value="saliente">📤 Salientes</option>
+      </select>
+      <select id="wa-prop" onchange="filtrarWA()">
+        <option value="">Todos los propósitos</option>
+        <option value="agendar">Agendar</option>
+        <option value="confirmar">Confirmar</option>
+        <option value="recordatorio">Recordatorio</option>
+        <option value="consulta">Consulta</option>
+        <option value="seguimiento">Seguimiento</option>
+        <option value="resultado">Resultado</option>
+        <option value="pago">Pago</option>
+      </select>
+    </div>
+    <div id="wa-body"></div>
+  `;
+  window._wamsgs = msgs || [];
+  filtrarWA();
+}
+
+function filtrarWA() {
+  const s = (v('wa-search') || '').toLowerCase();
+  const dir = v('wa-dir');
+  const prop = v('wa-prop');
+  const arr = (window._wamsgs || []).filter(m => {
+    if (s) {
+      const txt = ((m.paciente?.nombres || '') + ' ' + (m.paciente?.apellidos || '') + ' ' + (m.contenido || '')).toLowerCase();
+      if (!txt.includes(s)) return false;
+    }
+    if (dir && m.direccion !== dir) return false;
+    if (prop && m.proposito !== prop) return false;
+    return true;
+  });
+
+  document.getElementById('wa-body').innerHTML = arr.length ? `<div class="card" style="padding:8px">
+    ${arr.map(m => `<div style="padding:12px;border-bottom:1px solid var(--border);display:flex;gap:12px;cursor:pointer" onclick="nav('paciente_detalle',{pacienteId:'${m.paciente_id}'})">
+      <div style="font-size:20px">${m.direccion === 'entrante' ? '📥' : '📤'}</div>
+      <div style="flex:1;min-width:0">
+        <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px">
+          <span><strong>${esc((m.paciente?.apellidos || '') + ', ' + (m.paciente?.nombres || ''))}</strong> ${m.proposito ? '<span style="color:var(--muted)"> · ' + esc(m.proposito) + '</span>' : ''}</span>
+          <span style="color:var(--muted);font-size:11px">${fmtDateTime(m.fecha)}</span>
+        </div>
+        <div style="font-size:13px;color:var(--text)">${esc((m.contenido || '').substring(0, 200))}${(m.contenido || '').length > 200 ? '...' : ''}</div>
+      </div>
+    </div>`).join('')}
+  </div>` : '<div class="empty">Sin interacciones de WhatsApp registradas.</div>';
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// MÓDULO · CONFIGURACIÓN (solo admin)
+// ════════════════════════════════════════════════════════════════════════════
+async function renderConfiguracion() {
+  if (!isAdmin()) {
+    document.getElementById('main-content').innerHTML = '<div class="alert danger"><span>🔒</span><div>Solo el administrador tiene acceso a la configuración.</div></div>';
+    return;
+  }
+
+  const { data: usuarios } = await sb.from('profiles').select('*').order('full_name');
+
+  document.getElementById('main-content').innerHTML = `
+    <div class="card">
+      <div class="card-title">⚙️ Datos de la clínica</div>
+      <div class="form-grid">
+        <div class="field">
+          <label>Nombre de la clínica</label>
+          <input type="text" id="cf-nombre" value="${esc(app.config.nombre_clinica || '')}">
+        </div>
+        <div class="field">
+          <label>Subtítulo / especialidad</label>
+          <input type="text" id="cf-sub" value="${esc(app.config.sub_clinica || '')}">
+        </div>
+        <div class="field full">
+          <label>Dirección</label>
+          <input type="text" id="cf-dir" value="${esc(app.config.direccion || '')}">
+        </div>
+        <div class="field">
+          <label>Teléfono</label>
+          <input type="text" id="cf-tel" value="${esc(app.config.telefono || '')}">
+        </div>
+        <div class="field">
+          <label>WhatsApp Business</label>
+          <input type="text" id="cf-wa" value="${esc(app.config.whatsapp || '')}">
+        </div>
+        <div class="field">
+          <label>Email</label>
+          <input type="email" id="cf-email" value="${esc(app.config.email || '')}">
+        </div>
+        <div class="field">
+          <label>Costo consulta default (L)</label>
+          <input type="number" id="cf-costo" value="${app.config.consulta_costo_default || 500}">
+        </div>
+        <div class="field">
+          <label>Horario apertura</label>
+          <input type="time" id="cf-ap" value="${app.config.horario_apertura || '08:00'}">
+        </div>
+        <div class="field">
+          <label>Horario cierre</label>
+          <input type="time" id="cf-ci" value="${app.config.horario_cierre || '17:00'}">
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="btn-primary" onclick="saveConfig()">💾 Guardar configuración</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">👥 Usuarios del sistema</div>
+      <div class="alert info"><span>ℹ️</span><div>Para crear nuevos usuarios, hazlo desde Supabase → Authentication → Users → Invite. Luego asígnale el rol correspondiente aquí.</div></div>
+      <div class="table-wrap" style="border:none;margin:0">
+        <table>
+          <thead><tr><th>Nombre</th><th>Email</th><th>Rol</th><th>Activo</th><th></th></tr></thead>
+          <tbody>${(usuarios || []).map(u => `<tr>
+            <td><strong>${esc(u.full_name || '—')}</strong></td>
+            <td style="font-size:12px;color:var(--muted)">${esc(u.email || '')}</td>
+            <td>
+              <select onchange="cambiarRol('${u.id}', this.value)" style="padding:4px 8px;border:1px solid var(--bordd);border-radius:4px;font-size:12px">
+                <option value="administrador"${u.role === 'administrador' ? ' selected' : ''}>Administrador</option>
+                <option value="doctor"${u.role === 'doctor' ? ' selected' : ''}>Doctor</option>
+                <option value="enfermera"${u.role === 'enfermera' ? ' selected' : ''}>Enfermera</option>
+                <option value="laboratorio"${u.role === 'laboratorio' ? ' selected' : ''}>Laboratorio</option>
+                <option value="recepcion"${u.role === 'recepcion' ? ' selected' : ''}>Recepción</option>
+              </select>
+            </td>
+            <td>${u.activo ? '✓' : '✗'}</td>
+            <td class="action-row">
+              <button class="icon-btn" onclick="toggleActivo('${u.id}', ${!u.activo})" title="${u.activo ? 'Desactivar' : 'Activar'}">${u.activo ? '🚫' : '✓'}</button>
+            </td>
+          </tr>`).join('')}</tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📊 Información del sistema</div>
+      <div style="font-size:13px;line-height:1.8;color:var(--muted)">
+        <div><strong>Versión:</strong> 1.0 MVP</div>
+        <div><strong>URL Supabase:</strong> ${esc(SUPABASE_URL)}</div>
+        <div><strong>Sesión activa:</strong> ${esc(app.user?.email || '—')}</div>
+        <div><strong>Tu rol:</strong> ${esc(app.profile?.role || '—')}</div>
+      </div>
+    </div>
+  `;
+}
+
+async function saveConfig() {
+  const updates = [
+    { clave: 'nombre_clinica', valor: v('cf-nombre') },
+    { clave: 'sub_clinica', valor: v('cf-sub') },
+    { clave: 'direccion', valor: v('cf-dir') },
+    { clave: 'telefono', valor: v('cf-tel') },
+    { clave: 'whatsapp', valor: v('cf-wa') },
+    { clave: 'email', valor: v('cf-email') },
+    { clave: 'consulta_costo_default', valor: v('cf-costo') },
+    { clave: 'horario_apertura', valor: v('cf-ap') },
+    { clave: 'horario_cierre', valor: v('cf-ci') }
+  ];
+  for (const u of updates) {
+    await sb.from('config_clinica').update({ valor: u.valor, updated_at: new Date().toISOString() }).eq('clave', u.clave);
+  }
+  await loadConfig();
+  toast('Configuración guardada.');
+}
+
+async function cambiarRol(userId, role) {
+  const { error } = await sb.from('profiles').update({ role }).eq('id', userId);
+  if (error) return toast('Error: ' + error.message, true);
+  toast('Rol actualizado.');
+}
+
+async function toggleActivo(userId, activo) {
+  const { error } = await sb.from('profiles').update({ activo }).eq('id', userId);
+  if (error) return toast('Error: ' + error.message, true);
+  toast(activo ? 'Usuario activado.' : 'Usuario desactivado.');
+  renderConfiguracion();
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// EXPORTAR PDF DEL EXPEDIENTE COMPLETO
+// ════════════════════════════════════════════════════════════════════════════
+async function exportPacientePDF(pacienteId) {
+  toast('Generando PDF...');
+
+  const [
+    { data: p },
+    { data: consultas },
+    { data: lesiones },
+    { data: meds },
+    { data: alergias },
+    { data: labs },
+    { data: signos },
+    { data: evals }
+  ] = await Promise.all([
+    sb.from('paciente').select('*').eq('id', pacienteId).single(),
+    sb.from('consulta').select('*').eq('paciente_id', pacienteId).order('fecha', { ascending: false }),
+    sb.from('lesion_pie').select('*').eq('paciente_id', pacienteId).order('fecha_registro', { ascending: false }),
+    sb.from('paciente_medicamento').select('*').eq('paciente_id', pacienteId).order('fecha_inicio', { ascending: false }),
+    sb.from('paciente_alergia').select('*').eq('paciente_id', pacienteId),
+    sb.from('paciente_laboratorio').select('*').eq('paciente_id', pacienteId).order('fecha_muestra', { ascending: false }).limit(10),
+    sb.from('paciente_signos').select('*').eq('paciente_id', pacienteId).order('fecha', { ascending: false }).limit(10),
+    sb.from('evaluacion_podiatrica').select('*').eq('paciente_id', pacienteId).order('fecha', { ascending: false })
+  ]);
+
+  if (!p) return toast('Paciente no encontrado.', true);
+
+  const { jsPDF } = window.jspdf;
+  const pdf = new jsPDF({ unit: 'mm', format: 'a4' });
+  let y = 15;
+  const m = 15;
+  const w = 210 - 2 * m;
+
+  const addLine = (text, opts = {}) => {
+    const { size = 10, bold = false, color = [0, 0, 0], indent = 0 } = opts;
+    pdf.setFontSize(size);
+    pdf.setFont('helvetica', bold ? 'bold' : 'normal');
+    pdf.setTextColor(...color);
+    const lines = pdf.splitTextToSize(text, w - indent);
+    lines.forEach(ln => {
+      if (y > 280) { pdf.addPage(); y = 15; }
+      pdf.text(ln, m + indent, y);
+      y += size * 0.4;
+    });
+    y += 1;
+  };
+
+  const addSection = (title) => {
+    y += 4;
+    if (y > 270) { pdf.addPage(); y = 15; }
+    pdf.setFillColor(8, 145, 178);
+    pdf.rect(m, y - 4, w, 6, 'F');
+    pdf.setTextColor(255, 255, 255);
+    pdf.setFontSize(10);
+    pdf.setFont('helvetica', 'bold');
+    pdf.text(title, m + 2, y);
+    y += 5;
+    pdf.setTextColor(0, 0, 0);
+  };
+
+  // ── Encabezado ──
+  pdf.setFillColor(14, 94, 111);
+  pdf.rect(0, 0, 210, 25, 'F');
+  pdf.setTextColor(255, 255, 255);
+  pdf.setFontSize(16);
+  pdf.setFont('helvetica', 'bold');
+  pdf.text(app.config.nombre_clinica || 'Clínica AML', m, 12);
+  pdf.setFontSize(9);
+  pdf.setFont('helvetica', 'normal');
+  pdf.text(app.config.sub_clinica || 'Pie diabético · Podiatría', m, 18);
+  pdf.text('Expediente: ' + (p.numero_expediente || '—'), 210 - m - 50, 12);
+  pdf.text('Fecha: ' + fmtDate(todayISO()), 210 - m - 50, 18);
+  y = 35;
+
+  // ── Datos generales ──
+  addSection('IDENTIFICACIÓN');
+  addLine(`${p.apellidos}, ${p.nombres}`, { size: 13, bold: true });
+  addLine(`Identidad: ${p.identidad || '—'}  ·  Edad: ${p.edad ?? '—'} años  ·  Género: ${p.genero || '—'}`);
+  addLine(`Fecha de nacimiento: ${fmtDate(p.fecha_nacimiento)}  ·  Estado civil: ${p.estado_civil || '—'}  ·  Ocupación: ${p.ocupacion || '—'}`);
+
+  addSection('CONTACTO');
+  addLine(`Teléfono: ${p.telefono_principal || '—'}  ·  WhatsApp: ${p.telefono_whatsapp || '—'}`);
+  addLine(`Email: ${p.email || '—'}`);
+  addLine(`Dirección: ${p.direccion || '—'}, ${p.municipio || ''}, ${p.departamento || ''}`);
+  if (p.emergencia_nombre) {
+    addLine(`Emergencia: ${p.emergencia_nombre} (${p.emergencia_parentesco || '—'}) - ${p.emergencia_telefono || '—'}`);
+  }
+
+  addSection('DATOS CLÍNICOS BÁSICOS');
+  addLine(`Tipo de sangre: ${p.tipo_sangre || '—'}  ·  Peso: ${p.peso_kg || '—'} kg  ·  Talla: ${p.talla_cm || '—'} cm  ·  IMC: ${p.imc || '—'}`);
+  if (p.es_diabetico) {
+    addLine(`🩸 DIABETES ${p.tipo_diabetes || ''} - ${p.anos_con_diabetes || '?'} años - HbA1c: ${p.hba1c_ultima || '—'}% (${fmtDate(p.hba1c_fecha)}) - Riesgo IWGDF: R${p.riesgo_podiatrico}`, { bold: true, color: [220, 38, 38] });
+  }
+  if (p.es_hipertenso) addLine('Hipertenso', { color: [217, 119, 6] });
+  if (p.fuma) addLine('Fumador');
+  if (p.consume_alcohol) addLine('Consume alcohol');
+
+  if (p.antecedentes) {
+    addSection('ANTECEDENTES PERSONALES PATOLÓGICOS');
+    addLine(p.antecedentes);
+  }
+  if (p.antecedentes_familiares) {
+    addSection('ANTECEDENTES FAMILIARES');
+    addLine(p.antecedentes_familiares);
+  }
+
+  // Alergias
+  if ((alergias || []).length) {
+    addSection('ALERGIAS');
+    alergias.forEach(a => {
+      addLine(`• ${a.agente} (${a.tipo || '—'}) - Severidad: ${a.severidad || '—'}`, { bold: true });
+      if (a.reaccion) addLine(`  Reacción: ${a.reaccion}`, { size: 9, indent: 3 });
+    });
+  }
+
+  // Medicamentos activos
+  const medsAct = (meds || []).filter(med => med.estado === 'activo');
+  if (medsAct.length) {
+    addSection('MEDICAMENTOS ACTIVOS');
+    medsAct.forEach(med => {
+      addLine(`• ${med.medicamento} ${med.presentacion ? '(' + med.presentacion + ')' : ''}`, { bold: true });
+      addLine(`  ${med.dosis || ''} ${med.via || ''} ${med.frecuencia || ''} - ${med.indicacion || ''}`, { size: 9, indent: 3 });
+    });
+  }
+
+  // Evaluaciones podiátricas
+  if ((evals || []).length) {
+    addSection('EVALUACIONES PODIÁTRICAS');
+    evals.slice(0, 5).forEach(e => {
+      addLine(`▸ ${fmtDate(e.fecha)} - Riesgo IWGDF R${e.riesgo_iwgdf} (control: ${e.frecuencia_control || '—'})`, { bold: true });
+      addLine(`  Vascular D: pedio ${e.pd_pulso_pedio || '—'}, tibial ${e.pd_pulso_tibial || '—'} | I: pedio ${e.pi_pulso_pedio || '—'}, tibial ${e.pi_pulso_tibial || '—'}`, { size: 9, indent: 3 });
+      addLine(`  ITB: D ${e.itb_derecho || '—'} / I ${e.itb_izquierdo || '—'} | Monofilamento: ${e.monofilamento_10g || '—'}`, { size: 9, indent: 3 });
+      if (e.deformidades) addLine(`  Deformidades: ${e.deformidades}`, { size: 9, indent: 3 });
+      y += 1;
+    });
+  }
+
+  // Lesiones del pie
+  if ((lesiones || []).length) {
+    addSection('LESIONES DEL PIE');
+    const activas = lesiones.filter(l => ['activa', 'en_tratamiento', 'empeorada', 'en_mejora'].includes(l.estado_lesion));
+    const cicatrizadas = lesiones.filter(l => l.estado_lesion === 'cicatrizada');
+    if (activas.length) {
+      addLine('— Activas —', { bold: true, color: [220, 38, 38] });
+      activas.forEach(l => {
+        addLine(`▸ ${fmtDate(l.fecha_registro)} - Pie ${l.pie}, ${l.dedo > 0 ? 'dedo ' + l.dedo + ', ' : ''}${l.zona}`, { bold: true });
+        addLine(`  Tipo: ${l.tipo_lesion || '—'} | Wagner: ${l.wagner_grado ?? '—'} | Texas: ${l.texas_grado ?? '—'}${l.texas_estadio || ''} | Estado: ${l.estado_lesion}`, { size: 9, indent: 3 });
+        if (l.tamaño_cm_largo) addLine(`  Tamaño: ${l.tamaño_cm_largo}×${l.tamaño_cm_ancho || '?'} cm | Exudado: ${l.exudado || '—'}`, { size: 9, indent: 3 });
+        if (l.curacion_descripcion) addLine(`  Curación: ${l.curacion_descripcion}`, { size: 9, indent: 3 });
+      });
+    }
+    if (cicatrizadas.length) {
+      y += 2;
+      addLine(`— Cicatrizadas (${cicatrizadas.length}) —`, { bold: true, color: [22, 163, 74] });
+    }
+  }
+
+  // Consultas (últimas 10)
+  if ((consultas || []).length) {
+    addSection('HISTORIAL DE CONSULTAS (últimas 10)');
+    consultas.slice(0, 10).forEach(c => {
+      addLine(`▸ ${fmtDate(c.fecha)} - ${c.tipo_consulta || 'Consulta'}`, { bold: true });
+      if (c.motivo_consulta) addLine(`  Motivo: ${c.motivo_consulta}`, { size: 9, indent: 3 });
+      if (c.diagnostico_principal) addLine(`  Diagnóstico: ${c.diagnostico_principal} ${c.diagnostico_cie10 ? '(' + c.diagnostico_cie10 + ')' : ''}`, { size: 9, indent: 3 });
+      if (c.plan_tratamiento) addLine(`  Plan: ${c.plan_tratamiento}`, { size: 9, indent: 3 });
+      y += 1;
+    });
+  }
+
+  // Laboratorio
+  if ((labs || []).length) {
+    addSection('RESULTADOS DE LABORATORIO (últimos 10)');
+    labs.forEach(l => {
+      const valores = [];
+      if (l.glucosa_ayunas) valores.push(`Glucosa: ${l.glucosa_ayunas}`);
+      if (l.hba1c) valores.push(`HbA1c: ${l.hba1c}%`);
+      if (l.colesterol_total) valores.push(`Colest: ${l.colesterol_total}`);
+      if (l.hemoglobina) valores.push(`Hb: ${l.hemoglobina}`);
+      addLine(`▸ ${fmtDate(l.fecha_muestra)} - ${l.tipo_examen}`, { bold: true });
+      if (valores.length) addLine(`  ${valores.join(' | ')}`, { size: 9, indent: 3 });
+    });
+  }
+
+  // Signos vitales recientes
+  if ((signos || []).length) {
+    addSection('SIGNOS VITALES (últimos 10)');
+    signos.forEach(s => {
+      const items = [];
+      if (s.presion_sistolica) items.push(`PA ${s.presion_sistolica}/${s.presion_diastolica}`);
+      if (s.frecuencia_cardiaca) items.push(`FC ${s.frecuencia_cardiaca}`);
+      if (s.temperatura) items.push(`T° ${s.temperatura}`);
+      if (s.glucosa_capilar) items.push(`Gluc ${s.glucosa_capilar}`);
+      if (s.peso_kg) items.push(`Peso ${s.peso_kg}kg`);
+      addLine(`▸ ${fmtDate(s.fecha)} - ${items.join(' | ')}`, { size: 9 });
+    });
+  }
+
+  // Pie de página
+  pdf.setFontSize(7);
+  pdf.setTextColor(100, 100, 100);
+  const totalPages = pdf.internal.getNumberOfPages();
+  for (let i = 1; i <= totalPages; i++) {
+    pdf.setPage(i);
+    pdf.text(`Página ${i} de ${totalPages} · Generado: ${new Date().toLocaleString('es-HN')} · ${app.config.nombre_clinica || 'Clínica AML'}`, m, 290);
+  }
+
+  pdf.save(`Expediente_${p.numero_expediente || p.id}_${p.apellidos}_${p.nombres}.pdf`);
+  toast('PDF generado.');
+}
+
+</script>
+</body>
+</html>
